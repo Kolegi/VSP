@@ -433,7 +433,7 @@ Ensure the default browser behavior of the `hidden` attribute.
   display: none;
 }
 
-.transform, .hover\:scale-\[1\.02\] {
+.transform, .hover\:scale-\[1\.01\], .hover\:scale-\[1\.02\] {
   --tw-translate-x: 0;
   --tw-translate-y: 0;
   --tw-rotate: 0;
@@ -444,7 +444,7 @@ Ensure the default browser behavior of the `hidden` attribute.
   --tw-transform: translateX(var(--tw-translate-x)) translateY(var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
 }
 
-.border, .border-l-4 {
+.border, .border-0, .border-l-4 {
   --tw-border-opacity: 1;
   border-color: rgb(229 231 235 / var(--tw-border-opacity));
 }
@@ -467,19 +467,6 @@ Ensure the default browser behavior of the `hidden` attribute.
   --tw-sepia: var(--tw-empty,/*!*/ /*!*/);
   --tw-drop-shadow: var(--tw-empty,/*!*/ /*!*/);
   --tw-filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);
-}
-
-.backdrop-filter {
-  --tw-backdrop-blur: var(--tw-empty,/*!*/ /*!*/);
-  --tw-backdrop-brightness: var(--tw-empty,/*!*/ /*!*/);
-  --tw-backdrop-contrast: var(--tw-empty,/*!*/ /*!*/);
-  --tw-backdrop-grayscale: var(--tw-empty,/*!*/ /*!*/);
-  --tw-backdrop-hue-rotate: var(--tw-empty,/*!*/ /*!*/);
-  --tw-backdrop-invert: var(--tw-empty,/*!*/ /*!*/);
-  --tw-backdrop-opacity: var(--tw-empty,/*!*/ /*!*/);
-  --tw-backdrop-saturate: var(--tw-empty,/*!*/ /*!*/);
-  --tw-backdrop-sepia: var(--tw-empty,/*!*/ /*!*/);
-  --tw-backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
 }
 
 .pointer-events-none {
@@ -539,6 +526,10 @@ Ensure the default browser behavior of the `hidden` attribute.
 
 .clear-both {
   clear: both;
+}
+
+.m-0 {
+  margin: 0px;
 }
 
 .my-10 {
@@ -678,6 +669,13 @@ Ensure the default browser behavior of the `hidden` attribute.
   display: flex;
 }
 
+.inline-flex {
+  display: -webkit-inline-box;
+  display: -webkit-inline-flex;
+  display: -moz-inline-box;
+  display: inline-flex;
+}
+
 .table {
   display: table;
 }
@@ -710,12 +708,16 @@ Ensure the default browser behavior of the `hidden` attribute.
   height: 50px;
 }
 
-.h-9 {
-  height: 2.25rem;
+.h-\[48px\] {
+  height: 48px;
 }
 
 .h-14 {
   height: 3.5rem;
+}
+
+.h-9 {
+  height: 2.25rem;
 }
 
 .max-h-full {
@@ -750,16 +752,16 @@ Ensure the default browser behavior of the `hidden` attribute.
   width: 500px;
 }
 
-.w-9 {
-  width: 2.25rem;
-}
-
 .w-auto {
   width: auto;
 }
 
 .w-14 {
   width: 3.5rem;
+}
+
+.w-9 {
+  width: 2.25rem;
 }
 
 .max-w-4xl {
@@ -778,11 +780,6 @@ Ensure the default browser behavior of the `hidden` attribute.
   max-width: none;
 }
 
-.flex-shrink {
-  -webkit-flex-shrink: 1;
-          flex-shrink: 1;
-}
-
 .table-auto {
   table-layout: auto;
 }
@@ -792,10 +789,6 @@ Ensure the default browser behavior of the `hidden` attribute.
      -moz-transform: var(--tw-transform);
       -ms-transform: var(--tw-transform);
           transform: var(--tw-transform);
-}
-
-.cursor-not-allowed {
-  cursor: not-allowed;
 }
 
 .cursor-zoom-in {
@@ -810,6 +803,10 @@ Ensure the default browser behavior of the `hidden` attribute.
 
 .cursor-pointer {
   cursor: pointer;
+}
+
+.cursor-not-allowed {
+  cursor: not-allowed;
 }
 
 .resize {
@@ -861,11 +858,6 @@ Ensure the default browser behavior of the `hidden` attribute.
      -moz-box-orient: vertical;
      -moz-box-direction: normal;
           flex-direction: column;
-}
-
-.flex-wrap {
-  -webkit-flex-wrap: wrap;
-          flex-wrap: wrap;
 }
 
 .items-center {
@@ -945,12 +937,16 @@ Ensure the default browser behavior of the `hidden` attribute.
   gap: 32px;
 }
 
-.gap-\[20px\] {
-  gap: 20px;
-}
-
 .gap-6 {
   gap: 1.5rem;
+}
+
+.gap-8 {
+  gap: 2rem;
+}
+
+.gap-\[20px\] {
+  gap: 20px;
 }
 
 .space-y-2 > :not([hidden]) ~ :not([hidden]) {
@@ -1017,6 +1013,10 @@ Ensure the default browser behavior of the `hidden` attribute.
   border-width: 1px;
 }
 
+.border-0 {
+  border-width: 0px;
+}
+
 .border-l-4 {
   border-left-width: 4px;
 }
@@ -1061,9 +1061,13 @@ Ensure the default browser behavior of the `hidden` attribute.
   background-color: rgb(245 243 240 / var(--tw-bg-opacity));
 }
 
-.bg-main {
+.bg-\[\#079F5D\] {
   --tw-bg-opacity: 1;
   background-color: rgb(7 159 93 / var(--tw-bg-opacity));
+}
+
+.bg-transparent {
+  background-color: transparent;
 }
 
 .bg-black\/80 {
@@ -1076,6 +1080,11 @@ Ensure the default browser behavior of the `hidden` attribute.
 
 .bg-black\/50 {
   background-color: rgb(0 0 0 / 0.5);
+}
+
+.bg-main {
+  --tw-bg-opacity: 1;
+  background-color: rgb(7 159 93 / var(--tw-bg-opacity));
 }
 
 .object-contain {
@@ -1094,6 +1103,10 @@ Ensure the default browser behavior of the `hidden` attribute.
 
 .p-\[10px\] {
   padding: 10px;
+}
+
+.p-0 {
+  padding: 0px;
 }
 
 .px-5 {
@@ -1146,9 +1159,19 @@ Ensure the default browser behavior of the `hidden` attribute.
   padding-bottom: 0.5rem;
 }
 
-.px-2 {
-  padding-left: 0.5rem;
-  padding-right: 0.5rem;
+.px-8 {
+  padding-left: 2rem;
+  padding-right: 2rem;
+}
+
+.py-3 {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.px-\[28px\] {
+  padding-left: 28px;
+  padding-right: 28px;
 }
 
 .px-6 {
@@ -1159,6 +1182,11 @@ Ensure the default browser behavior of the `hidden` attribute.
 .py-1 {
   padding-top: 0.25rem;
   padding-bottom: 0.25rem;
+}
+
+.px-2 {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
 }
 
 .pl-8 {
@@ -1318,6 +1346,11 @@ Ensure the default browser behavior of the `hidden` attribute.
   color: rgb(37 99 235 / var(--tw-text-opacity));
 }
 
+.text-white {
+  --tw-text-opacity: 1;
+  color: rgb(255 255 255 / var(--tw-text-opacity));
+}
+
 .text-gray-800 {
   --tw-text-opacity: 1;
   color: rgb(31 41 55 / var(--tw-text-opacity));
@@ -1341,11 +1374,6 @@ Ensure the default browser behavior of the `hidden` attribute.
 .text-blue-700 {
   --tw-text-opacity: 1;
   color: rgb(29 78 216 / var(--tw-text-opacity));
-}
-
-.text-white {
-  --tw-text-opacity: 1;
-  color: rgb(255 255 255 / var(--tw-text-opacity));
 }
 
 .underline {
@@ -1384,10 +1412,6 @@ Ensure the default browser behavior of the `hidden` attribute.
           box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
-.outline {
-  outline-style: solid;
-}
-
 .blur {
   --tw-blur: blur(8px);
   -webkit-filter: var(--tw-filter);
@@ -1397,11 +1421,6 @@ Ensure the default browser behavior of the `hidden` attribute.
 .filter {
   -webkit-filter: var(--tw-filter);
           filter: var(--tw-filter);
-}
-
-.backdrop-filter {
-  -webkit-backdrop-filter: var(--tw-backdrop-filter);
-          backdrop-filter: var(--tw-backdrop-filter);
 }
 
 .transition {
@@ -1418,10 +1437,13 @@ Ensure the default browser behavior of the `hidden` attribute.
           transition-duration: 150ms;
 }
 
-.ease-in-out {
-  -webkit-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-     -moz-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-          transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+.hover\:scale-\[1\.01\]:hover {
+  --tw-scale-x: 1.01;
+  --tw-scale-y: 1.01;
+  -webkit-transform: var(--tw-transform);
+     -moz-transform: var(--tw-transform);
+      -ms-transform: var(--tw-transform);
+          transform: var(--tw-transform);
 }
 
 .hover\:scale-\[1\.02\]:hover {
@@ -1448,13 +1470,13 @@ Ensure the default browser behavior of the `hidden` attribute.
   background-color: rgb(229 231 235 / var(--tw-bg-opacity));
 }
 
+.hover\:bg-black\/70:hover {
+  background-color: rgb(0 0 0 / 0.7);
+}
+
 .hover\:bg-\[\#F5F3F0\]:hover {
   --tw-bg-opacity: 1;
   background-color: rgb(245 243 240 / var(--tw-bg-opacity));
-}
-
-.hover\:bg-black\/70:hover {
-  background-color: rgb(0 0 0 / 0.7);
 }
 
 .hover\:text-main:hover {

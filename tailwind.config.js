@@ -1,6 +1,10 @@
 // @type {import('tailwindcss').Config}
 module.exports = {
-  content: ["./src/**/*.{html,js}"],
+  content: [
+    "./src/*.{html,php}",
+    "./src/news/**/*.html",
+    "./src/js/**/*.js",
+  ],
   theme: {
     fontFamily: {
       body: ["e-Ukraine", "Montserrat"],

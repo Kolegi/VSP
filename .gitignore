@@ -1,3 +1,12 @@
 node_modules
 
+# Секрети та робочі дані адмінки (не комітяться в Git і не перезатирають сервер при деплої)
+src/admin/config.php
+build/admin/config.php
+build/data/
+build/image/news/
 
+# Локальні тестові файли
+php-local.ini
+php-local-errors.log
+start-local.bat

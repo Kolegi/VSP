@@ -5120,6 +5120,29 @@ const newsItems = [
   },
 ];
 
+let allNewsItems = newsItems;
+
+function escapeNewsHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function formatNewsCardDate(dateStr) {
+  if (!dateStr) return "";
+  const parts = String(dateStr).split("-");
+  if (parts.length !== 3) return "";
+  const months = [
+    "січня", "лютого", "березня", "квітня", "травня", "червня",
+    "липня", "серпня", "вересня", "жовтня", "листопада", "грудня",
+  ];
+  const m = parseInt(parts[1], 10) - 1;
+  const d = parseInt(parts[2], 10);
+  return `${d} ${months[m] || parts[1]} ${parts[0]}`;
+}
+
 function displayNews() {
   const newsContainer = document.getElementById("news-container");
   if (!newsContainer) {
@@ -5130,23 +5153,44 @@ function displayNews() {
 
   const start = (currentPage - 1) * newsPerPage;
   const end = start + newsPerPage;
-  const pageNews = newsItems.slice(start, end);
+  const pageNews = allNewsItems.slice(start, end);
 
   pageNews.forEach((news) => {
     const newsElement = document.createElement("div");
-    newsElement.innerHTML = `
-      <a class="group flex flex-col gap-[20px] w-full h-full" href="${news.link}">
-        <div class="news-image-wrapper">
-          <img class="news-image" src="${news.image}" alt="${news.img_descr}" />
-        </div>
+    const safeLink = escapeNewsHtml(news.link);
+    const safeImage = escapeNewsHtml(news.image);
+    const safeAlt = escapeNewsHtml(news.img_descr || news.title || "Новина");
+    const safeTitle = escapeNewsHtml(news.title || "");
+    const safeContent = escapeNewsHtml(news.content || "");
+    const dateLabel = news.is_dynamic && news.date ? formatNewsCardDate(news.date) : "";
+    const multiBadge =
+      news.images_count && news.images_count > 1
+        ? `<span style="position:absolute;bottom:10px;right:10px;background:rgba(0,0,0,0.68);color:#fff;font-size:12px;padding:3px 9px;border-radius:8px;">${news.images_count} фото</span>`
+        : "";
+
+    const hasMeta = Boolean(safeTitle || safeContent);
+    const metaBlock = hasMeta
+      ? `
         <div class="flex flex-col gap-[8px]">
-          <h3 class="text-xl font-normal text-grey-02 group-hover:text-main">
-            ${news.title}
-          </h3>
-          <p class="text-s font-light text-grey-03 overflow-ellipsis line-clamp-2">
-            ${news.content}
-          </p>
+          ${dateLabel ? `<span class="text-xs text-grey-05">${escapeNewsHtml(dateLabel)}</span>` : ""}
+          ${safeTitle ? `<h3 class="text-xl font-normal text-grey-02 group-hover:text-main">${safeTitle}</h3>` : ""}
+          ${safeContent ? `<p class="text-s font-light text-grey-03 overflow-ellipsis line-clamp-2">${safeContent}</p>` : ""}
         </div>
+      `
+      : `
+        <div class="flex flex-col gap-[8px]">
+          <h3 class="text-xl font-normal text-grey-02 group-hover:text-main"></h3>
+          <p class="text-s font-light text-grey-03 overflow-ellipsis line-clamp-2"></p>
+        </div>
+      `;
+
+    newsElement.innerHTML = `
+      <a class="group flex flex-col gap-[20px] w-full h-full" href="${safeLink}">
+        <div class="news-image-wrapper" style="position:relative;">
+          <img class="news-image" loading="lazy" src="${safeImage}" alt="${safeAlt}" />
+          ${multiBadge}
+        </div>
+        ${metaBlock}
       </a>
     `;
     newsContainer.appendChild(newsElement);
@@ -5175,7 +5219,7 @@ function updatePagination() {
   const pagination = document.getElementById("pagination");
   if (!pagination) return;
 
-  const totalPages = Math.ceil(newsItems.length / newsPerPage);
+  const totalPages = Math.max(1, Math.ceil(allNewsItems.length / newsPerPage));
   const pages = getPageNumbers(currentPage, totalPages);
 
   let html = "";
@@ -5206,12 +5250,11 @@ function setupPaginationListeners() {
   const pagination = document.getElementById("pagination");
   if (!pagination) return;
 
-  const totalPages = Math.ceil(newsItems.length / newsPerPage);
-
   pagination.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-page]");
     if (!btn) return;
 
+    const totalPages = Math.max(1, Math.ceil(allNewsItems.length / newsPerPage));
     const action = btn.dataset.page;
     if (action === "prev" && currentPage > 1) {
       currentPage--;
@@ -5220,13 +5263,33 @@ function setupPaginationListeners() {
       currentPage++;
       displayNews();
     } else if (action !== "prev" && action !== "next") {
-      currentPage = parseInt(action);
+      currentPage = parseInt(action, 10);
       displayNews();
     }
   });
 }
 
-document.addEventListener("DOMContentLoaded", function () {
-  displayNews();
+async function loadDynamicNews() {
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 2000) : null;
+  try {
+    const opts = { cache: "no-store" };
+    if (controller) opts.signal = controller.signal;
+    const res = await fetch("/api/news.php", opts);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && Array.isArray(data.items) && data.items.length > 0) {
+      allNewsItems = data.items.concat(newsItems);
+    }
+  } catch (_) {
+    // Якщо PHP API недоступний або перевищив таймаут, показуємо архівні новини
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", async function () {
   setupPaginationListeners();
+  await loadDynamicNews();
+  displayNews();
 });
