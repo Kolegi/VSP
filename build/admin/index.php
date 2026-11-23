@@ -16,6 +16,7 @@ $csrf = vsp_csrf_token();
 $isAuth = vsp_is_authenticated();
 $adminUser = $isAuth ? (string)($_SESSION['vsp_user'] ?? $cfg['admin_user']) : '';
 $today = date('Y-m-d');
+$todayDisplay = date('d.m.Y');
 
 // Заголовки безпеки
 header('X-Frame-Options: SAMEORIGIN');
@@ -31,7 +32,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
   <meta name="robots" content="noindex, nofollow" />
   <title>Панель новин — <?php echo htmlspecialchars((string)$cfg['site_name'], ENT_QUOTES, 'UTF-8'); ?></title>
   <link rel="icon" type="image/png" sizes="32x32" href="/image/favicon/favicon-32x32.png" />
-  <link rel="stylesheet" href="./assets/admin.css?v=4" />
+  <link rel="stylesheet" href="./assets/admin.css?v=5" />
 </head>
 <body class="min-h-screen bg-surface-100 text-ink-900">
 
@@ -533,14 +534,39 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
           <!-- Спільні параметри: Дата, папка, статус -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-surface-100">
             <div>
-              <label for="news-date" class="block text-xs font-semibold text-ink-700 mb-1.5">Дата публікації</label>
-              <input
-                type="date"
-                id="news-date"
-                value="<?php echo htmlspecialchars($today, ENT_QUOTES, 'UTF-8'); ?>"
-                required
-                class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
-              />
+              <label for="news-date-display" class="block text-xs font-semibold text-ink-700 mb-1.5">Дата публікації (ДД.ММ.РРРР)</label>
+              <div class="relative">
+                <input
+                  type="date"
+                  id="news-date"
+                  value="<?php echo htmlspecialchars($today, ENT_QUOTES, 'UTF-8'); ?>"
+                  tabindex="-1"
+                  aria-hidden="true"
+                  class="absolute inset-0 w-full h-full opacity-0 pointer-events-none"
+                />
+                <input
+                  type="text"
+                  id="news-date-display"
+                  value="<?php echo htmlspecialchars($todayDisplay, ENT_QUOTES, 'UTF-8'); ?>"
+                  inputmode="numeric"
+                  maxlength="10"
+                  placeholder="ДД.ММ.РРРР"
+                  autocomplete="off"
+                  required
+                  class="relative w-full rounded-xl border border-gray-300 bg-white pl-3.5 pr-10 py-2 text-sm text-ink-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
+                />
+                <button
+                  type="button"
+                  id="btn-news-date-picker"
+                  title="Обрати дату в календарі"
+                  aria-label="Обрати дату в календарі"
+                  class="absolute inset-y-0 right-0 flex items-center px-3 text-ink-400 hover:text-brand-600 transition"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </button>
+              </div>
             </div>
 
             <div id="folder-name-wrap">
@@ -621,6 +647,6 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     };
   </script>
   <script src="./assets/rich-editor.js?v=1"></script>
-  <script src="./assets/admin.js?v=9"></script>
+  <script src="./assets/admin.js?v=10"></script>
 </body>
 </html>

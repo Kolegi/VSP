@@ -56,6 +56,44 @@
     return `${d} ${months[m] || parts[1]} ${parts[0]}`;
   }
 
+  function isoToDisplayDate(isoStr) {
+    if (!isoStr) return "";
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoStr).trim());
+    if (!m) return String(isoStr);
+    return `${m[3]}.${m[2]}.${m[1]}`;
+  }
+
+  function parseDisplayDateToIso(inputStr) {
+    const s = String(inputStr || "").trim();
+    let d, m, y;
+    let match = /^(\d{1,2})[.\-\/\s](\d{1,2})[.\-\/\s](\d{4})$/.exec(s);
+    if (match) {
+      d = parseInt(match[1], 10);
+      m = parseInt(match[2], 10);
+      y = parseInt(match[3], 10);
+    } else {
+      match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+      if (!match) return null;
+      y = parseInt(match[1], 10);
+      m = parseInt(match[2], 10);
+      d = parseInt(match[3], 10);
+    }
+    if (y < 1990 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+    const dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+    return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+
+  function setNewsDateIso(isoStr) {
+    const iso = isoStr || state.today;
+    $("news-date").value = iso;
+    const disp = $("news-date-display");
+    if (disp) {
+      disp.value = isoToDisplayDate(iso);
+      disp.classList.remove("border-red-400");
+    }
+  }
+
   function formatBytes(bytes) {
     if (!bytes || bytes < 1024) return (bytes || 0) + " Б";
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " КБ";
@@ -561,7 +599,7 @@
     const isEdit = Boolean(item);
     $("edit-id").value = isEdit ? item.id : "";
     $("modal-title").textContent = isEdit ? "Редагувати новину" : "Нова новина";
-    $("news-date").value = isEdit && item.date ? item.date : state.today;
+    setNewsDateIso(isEdit && item.date ? item.date : state.today);
     $("news-folder").value = "";
     $("folder-name-wrap").classList.toggle("hidden", isEdit);
     $("news-status").value = isEdit && item.status === "draft" ? "draft" : "published";
@@ -684,7 +722,61 @@
     }, 220);
   }
 
-  $("news-date").addEventListener("change", updateSlugPreview);
+  $("news-date").addEventListener("change", () => {
+    if ($("news-date").value) {
+      $("news-date-display").value = isoToDisplayDate($("news-date").value);
+      $("news-date-display").classList.remove("border-red-400");
+    }
+    updateSlugPreview();
+  });
+
+  $("btn-news-date-picker").addEventListener("click", () => {
+    const isoInput = $("news-date");
+    const parsed = parseDisplayDateToIso($("news-date-display").value);
+    if (parsed) isoInput.value = parsed;
+    if (typeof isoInput.showPicker === "function") {
+      try {
+        isoInput.showPicker();
+        return;
+      } catch (_) {}
+    }
+    isoInput.focus();
+    isoInput.click();
+  });
+
+  $("news-date-display").addEventListener("input", (e) => {
+    const el = e.target;
+    const isDeleting = e.inputType && e.inputType.startsWith("delete");
+    let val = el.value.replace(/[^\d.\-\/]/g, "");
+
+    if (/^\d{8}$/.test(val)) {
+      val = `${val.slice(0, 2)}.${val.slice(2, 4)}.${val.slice(4, 8)}`;
+    } else if (!isDeleting) {
+      if (/^\d{2}$/.test(val)) val += ".";
+      else if (/^\d{2}\.\d{2}$/.test(val)) val += ".";
+    }
+
+    if (el.value !== val) el.value = val;
+
+    const parsed = parseDisplayDateToIso(val);
+    if (parsed) {
+      $("news-date").value = parsed;
+      el.classList.remove("border-red-400");
+      updateSlugPreview();
+    }
+  });
+
+  $("news-date-display").addEventListener("blur", (e) => {
+    const el = e.target;
+    const parsed = parseDisplayDateToIso(el.value);
+    if (parsed) {
+      $("news-date").value = parsed;
+      el.value = isoToDisplayDate(parsed);
+      el.classList.remove("border-red-400");
+    } else if (el.value.trim() !== "") {
+      el.classList.add("border-red-400");
+    }
+  });
   $("news-folder").addEventListener("input", updateSlugPreview);
   $("news-title").addEventListener("input", () => {
     if (!$("edit-id").value && !$("news-folder").value.trim()) {
@@ -1280,11 +1372,21 @@
     const errBox = $("form-error");
     errBox.classList.add("hidden");
 
+    const parsedDateIso = parseDisplayDateToIso($("news-date-display").value);
+    if (!parsedDateIso) {
+      errBox.textContent = "Вкажіть коректну дату у форматі ДД.ММ.РРРР (наприклад, 23.11.2026).";
+      errBox.classList.remove("hidden");
+      $("news-date-display").classList.add("border-red-400");
+      $("news-date-display").focus();
+      return;
+    }
+    $("news-date").value = parsedDateIso;
+
     const isEdit = $("edit-id").value !== "";
     const fd = new FormData();
     fd.append("csrf", state.csrf);
     fd.append("mode", state.editorMode);
-    fd.append("date", $("news-date").value || state.today);
+    fd.append("date", parsedDateIso);
     fd.append("status", $("news-status").value);
     if (isEdit) {
       fd.append("id", $("edit-id").value);
