@@ -1,0 +1,240 @@
+/* ==================== НОВОРІЧНО-РІЗДВЯНИЙ ДЕКОР ==================== */
+
+html:not(.vsp-winter-off) .header-desk {
+  position: relative;
+}
+
+/* Жива органічна гірлянда вздовж розділової лінії шапки (виходить за краї екрана) */
+.vsp-winter-garland {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 92px;
+  height: 44px;
+  pointer-events: none;
+  z-index: 15;
+  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+}
+
+.vsp-fairy-bulb {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: vsp-fairy-glow 3.4s ease-in-out infinite;
+}
+
+.vsp-fairy-bulb--2 {
+  animation-duration: 4.1s;
+  animation-delay: -1.2s;
+}
+
+.vsp-fairy-bulb--3 {
+  animation-duration: 2.9s;
+  animation-delay: -2.3s;
+}
+
+.vsp-fairy-bulb--4 {
+  animation-duration: 4.8s;
+  animation-delay: -0.7s;
+}
+
+.vsp-fairy-bulb--5 {
+  animation-duration: 3.7s;
+  animation-delay: -1.9s;
+}
+
+/* Підвісні інтерактивні іграшки */
+.vsp-winter-ornaments {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 18;
+  overflow: visible;
+}
+
+.vsp-ornament {
+  position: absolute;
+  top: 0;
+  transform-origin: top center;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(0 6px 10px rgba(15, 42, 28, 0.16));
+}
+
+.vsp-ornament-hit {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+
+  &:hover {
+    filter: brightness(1.04);
+  }
+}
+
+.vsp-ornament.is-dragging .vsp-ornament-hit,
+.vsp-ornament-hit:active {
+  cursor: grabbing;
+}
+
+.vsp-ornament--crimson {
+  left: 16px;
+  width: 38px;
+}
+
+.vsp-ornament--tree {
+  left: 58px;
+  width: 56px;
+}
+
+.vsp-ornament--white {
+  right: 64px;
+  width: 38px;
+}
+
+.vsp-ornament--green {
+  right: 16px;
+  width: 44px;
+}
+
+/* На живому сайті праворуч угорі є плаваючий перемикач мов (#custom-lang-switcher),
+   тому праві іграшки акуратно підвішуємо до нижнього краю шапки, щоб не перекривались */
+.vsp-winter-ornaments.has-floating-lang {
+  .vsp-ornament--white,
+  .vsp-ornament--green {
+    top: calc(100% - 4px);
+  }
+}
+
+/* На вужчих десктопах (<= 1340px) ховаємо внутрішню пару і вішаємо крайні під шапку */
+@media (max-width: 1340px) {
+  .vsp-ornament--crimson,
+  .vsp-ornament--white {
+    display: none;
+  }
+
+  .vsp-ornament--tree {
+    top: calc(100% - 4px);
+    left: 12px;
+    width: 40px;
+  }
+
+  .vsp-ornament--green {
+    top: calc(100% - 4px);
+    right: 12px;
+    width: 36px;
+  }
+}
+
+/* Полотно для 3D-сніжинок і нижніх кучугур */
+.vsp-winter-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  overflow: hidden;
+}
+
+.vsp-winter-snow {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Універсальна мінімалістична кнопка-сніжинка внизу праворуч */
+.vsp-winter-toggle {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  z-index: 8000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(7, 159, 93, 0.35);
+  color: #079f5d;
+  box-shadow: 0 4px 16px rgba(7, 159, 93, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    border-color: #079f5d;
+    background: #f3fbf7;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(7, 159, 93, 0.22);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #079f5d;
+    outline-offset: 2px;
+  }
+
+  .vsp-winter-toggle-icon {
+    display: block;
+    width: 22px;
+    height: 22px;
+    transition: transform 0.35s ease, color 0.2s ease;
+  }
+
+  .vsp-winter-slash {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  &[aria-pressed="false"] {
+    background: rgba(246, 245, 242, 0.94);
+    border-color: #d4d4d4;
+    color: #8c8c8c;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+
+    &:hover {
+      border-color: #079f5d;
+      color: #079f5d;
+      background: #ffffff;
+    }
+
+    .vsp-winter-slash {
+      opacity: 1;
+    }
+  }
+}
+
+html.vsp-winter-off {
+  .vsp-winter-layer,
+  .vsp-winter-garland,
+  .vsp-winter-ornaments {
+    display: none !important;
+  }
+}
+
+@keyframes vsp-fairy-glow {
+  0%,
+  100% {
+    opacity: 0.52;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vsp-fairy-bulb {
+    animation: none !important;
+  }
+}

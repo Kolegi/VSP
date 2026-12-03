@@ -1,8 +1,10 @@
 function loadComponent(url, containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
   fetch(url)
     .then((response) => response.text())
     .then((data) => {
-      document.getElementById(containerId).innerHTML = data;
+      container.innerHTML = data;
     })
     .catch((error) => console.error("Помилка завантаження компонента:", error));
 }
@@ -12,3 +14,11 @@ loadComponent("/header.html", "header-container");
 
 // Завантаження футера
 loadComponent("/footer.html", "footer-container");
+
+// Святковий зимовий декор (автоматично вимикається після 20 січня)
+if (!document.querySelector('script[src*="winter-decor.js"]')) {
+  const winterScript = document.createElement("script");
+  winterScript.src = "/js/winter-decor.js";
+  winterScript.defer = true;
+  document.head.appendChild(winterScript);
+}
