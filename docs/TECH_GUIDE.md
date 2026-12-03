@@ -125,3 +125,25 @@ php -c php-local.ini tests/run-all.php
 
 - **Якщо забули пароль адмінки:** відкрийте `public_html/admin/config.php` у cPanel File Manager і вставте новий bcrypt-хеш у поле `admin_password_hash`.
 - **Якщо випадково видалили новину:** у папці `public_html/data/backups/` автоматично зберігаються останні 15 датованих копій (`news_YYYY-MM-DD_HH-ii-ss.json`), а остання копія також дублюється в `news.backup.json` (і можна завантажувати бекапи вручну в «Налаштування» адмінки). Скопіюйте потрібний запис назад у `news.json`.
+
+---
+
+## 8. Сезонне новорічно-різдвяне оформлення
+
+Зимовий декор (гірлянда, підвісні інтерактивні іграшки, 3D-сніжинки, кучугури знизу та кнопка-сніжинка) реалізовано ізольовано і без сторонніх бібліотек:
+
+- **Скрипт і налаштування:** `src/js/winter-decor.js`
+- **Стилі:** `src/scss/_winter.scss` (підключено в `src/scss/style.scss`)
+- **Підключення на публічних сторінках:** `src/js/componets.js` (адмінка `/admin/` не використовує `componets.js`, тому лишається чистою)
+
+### Як налаштувати дати або вимкнути декор вручну
+На початку файлу `src/js/winter-decor.js` є об'єкт `WINTER_CONFIG`:
+- `enabled: true` — головний вимикач (поставте `false`, щоб повністю вимкнути декор).
+- `autoDate: true` — автоматичний календар: показується лише з **`startMonth: 12, startDay: 1`** (1 грудня) по **`endMonth: 1, endDay: 20`** (20 січня), після чого вимикається самостійно.
+- `desktopFlakes` / `mobileFlakes` — кількість сніжинок, `maxDriftDesktop` / `maxDriftMobile` — максимальна висота снігу знизу у пікселях.
+
+Після змін у `src/js/winter-decor.js` або `src/scss/_winter.scss` виконайте перезбірку:
+```bash
+node ./node_modules/gulp/bin/gulp.js build
+```
+та відправте оновлення в Git (`git push`) і в cPanel (`Update from Remote` → `Deploy HEAD Commit`).
