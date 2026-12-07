@@ -1,5 +1,10 @@
 # Журнал змін (Changelog)
 
+## [Виправлення відповідності та назв графіків сесії 2026–2027] — 2026-12-07
+
+### Виправлено
+- На сторінці `src/hrafik_navchalnoho_protsesu.html` виправлено відповідність 7 PDF-файлів у `src/assets/documents/viddilennia_profilnoi_ta_fakhovoi_peredvyshchoi_osvity/` (`grafik-zahusty-kyrsovuh-robit.pdf`, `142.pdf`, `192.pdf`, `201.pdf`, `205.pdf`, `208.pdf`, `275.pdf`) та оновлено їхні назви відповідно до шифрів спеціальностей.
+
 ## [Оновлення Колективного договору (2026–2030)] — 2026-12-07
 
 ### Змінено
