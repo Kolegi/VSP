@@ -3,7 +3,7 @@
 ## [Оновлення Колективного договору (2026–2030)] — 2026-12-07
 
 ### Змінено
-- На сторінці `src/normatyvno_pravovi_dokumenty.html` у розділі «Документація» оновлено файл **«Колективний договір»** (`src/assets/documents/normatyvno_pravovi_dokumenty/kolektuvnuidogovir.pdf`, редакція на 2026–2030 роки, `?v=2026-12`).
+- На сторінці `src/normatyvno_pravovi_dokumenty.html` у розділі «Документація» додано **«Колективний договір на 2026-2030 рр.»** (`src/assets/documents/normatyvno_pravovi_dokumenty/kolektyvnyi-dohovir-2026-2030.pdf`), зберігши попередній **«Колективний договір»** (`kolektuvnuidogovir.pdf`).
 
 ## [Оновлення графіків зимової сесії та курсових 2026–2027 н.р.] — 2026-12-07
 
