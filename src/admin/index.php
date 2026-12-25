@@ -32,7 +32,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
   <meta name="robots" content="noindex, nofollow" />
   <title>Панель новин — <?php echo htmlspecialchars((string)$cfg['site_name'], ENT_QUOTES, 'UTF-8'); ?></title>
   <link rel="icon" type="image/png" sizes="32x32" href="/image/favicon/favicon-32x32.png" />
-  <link rel="stylesheet" href="./assets/admin.css?v=5" />
+  <link rel="stylesheet" href="./assets/admin.css?v=6" />
 </head>
 <body class="min-h-screen bg-surface-100 text-ink-900">
 
@@ -264,11 +264,11 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
       <!-- ============ ВКЛАДКА 1.5: ДОКУМЕНТИ СТОРІНОК ============ -->
       <section id="tab-panel-docs" class="hidden">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="grid grid-cols-1 sm:grid-cols-[240px_minmax(0,1fr)] lg:grid-cols-[310px_minmax(0,1fr)] gap-4 sm:gap-5 items-start">
 
           <!-- Ліва колонка: вибір сторінки -->
-          <aside class="lg:col-span-4 rounded-2xl bg-white border border-surface-200 overflow-hidden">
-            <div class="p-4 border-b border-surface-200 space-y-3">
+          <aside class="rounded-2xl bg-white border border-surface-200 overflow-hidden sm:sticky sm:top-20">
+            <div class="p-3.5 sm:p-4 border-b border-surface-200 space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <h2 class="text-sm font-bold text-ink-900">Сторінки сайту</h2>
                 <span id="docs-total-pages" class="text-xs text-ink-400">0 стор.</span>
@@ -293,13 +293,13 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
             </div>
 
             <!-- Список усіх сторінок -->
-            <div id="docs-pages-list" class="max-h-[65vh] overflow-y-auto divide-y divide-surface-100 p-2 space-y-0.5">
+            <div id="docs-pages-list" class="max-h-[42vh] sm:max-h-[calc(100vh-14rem)] overflow-y-auto divide-y divide-surface-100 p-2 space-y-0.5">
               <div class="p-6 text-center text-sm text-ink-400">Завантаження списку сторінок...</div>
             </div>
           </aside>
 
           <!-- Права колонка: редактор документів обраної сторінки -->
-          <div class="lg:col-span-8 space-y-4">
+          <div class="min-w-0 space-y-4">
             <!-- Порожній стан до вибору сторінки -->
             <div id="docs-empty-selection" class="rounded-2xl bg-white border border-surface-200 p-10 text-center">
               <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mb-4">
@@ -316,31 +316,31 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
             <!-- Робоча область обраної сторінки -->
             <div id="docs-workspace" class="hidden space-y-4">
               <!-- Шапка сторінки -->
-              <div class="rounded-2xl bg-white border border-surface-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="min-w-0">
+              <div class="rounded-2xl bg-white border border-surface-200 p-5 flex flex-col xl:flex-row xl:items-start justify-between gap-3.5">
+                <div class="flex-1 min-w-0 space-y-1.5">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <h2 id="docs-page-title" class="text-lg font-bold text-ink-900 truncate">—</h2>
-                    <span id="docs-page-style-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-surface-100 text-ink-500"></span>
+                    <h2 id="docs-page-title" class="text-lg font-bold text-ink-900 break-words leading-snug">—</h2>
+                    <span id="docs-page-style-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-surface-100 text-ink-500 shrink-0"></span>
                   </div>
-                  <div class="flex items-center gap-3 mt-1 text-xs text-ink-400 flex-wrap">
-                    <span id="docs-page-file" class="font-mono"></span>
-                    <a id="docs-page-open-link" href="#" target="_blank" class="text-brand-600 hover:underline font-medium">
+                  <div class="flex items-center gap-x-3 gap-y-1 text-xs text-ink-400 flex-wrap">
+                    <span id="docs-page-file" class="font-mono break-all"></span>
+                    <a id="docs-page-open-link" href="#" target="_blank" class="text-brand-600 hover:underline font-medium shrink-0 whitespace-nowrap">
                       Відкрити сторінку на сайті ↗
                     </a>
                   </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                <div class="flex items-center gap-2 shrink-0 flex-wrap pt-1 xl:pt-0">
                   <button
                     type="button"
                     id="btn-docs-new-section"
-                    class="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100 transition"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100 transition whitespace-nowrap"
                   >
                     <span>+ Новий підрозділ</span>
                   </button>
                   <button
                     type="button"
                     id="btn-docs-toggle-archive"
-                    class="inline-flex items-center gap-1.5 rounded-xl border border-surface-200 bg-white px-3.5 py-2 text-xs font-medium text-ink-700 hover:bg-surface-100 transition"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-surface-200 bg-white px-3.5 py-2 text-xs font-medium text-ink-700 hover:bg-surface-100 transition whitespace-nowrap"
                   >
                     <span>Архів / Приховані</span>
                     <span id="docs-archive-badge" class="px-1.5 py-0.5 rounded-full text-[11px] bg-surface-200 text-ink-700">0</span>
@@ -944,6 +944,6 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
   </script>
   <script src="./assets/rich-editor.js?v=1"></script>
   <script src="./assets/admin.js?v=11"></script>
-  <script src="./assets/admin-docs.js?v=1"></script>
+  <script src="./assets/admin-docs.js?v=2"></script>
 </body>
 </html>

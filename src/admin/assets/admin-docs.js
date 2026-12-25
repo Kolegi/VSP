@@ -248,7 +248,12 @@
     const secContainer = $("docs-sections-container");
 
     if (emptyEl) emptyEl.classList.add("hidden");
-    if (wsEl) wsEl.classList.remove("hidden");
+    if (wsEl) {
+      wsEl.classList.remove("hidden");
+      if (window.innerWidth < 640) {
+        wsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
     if (secContainer) {
       secContainer.innerHTML = `<div class="rounded-2xl bg-white border border-surface-200 p-8 text-center text-sm text-ink-400">Завантаження документів сторінки...</div>`;
     }
@@ -456,8 +461,8 @@
                       : it.href;
 
                   return `
-                    <div class="group flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-3 rounded-xl border border-surface-200 bg-surface-50/50 hover:bg-white hover:border-brand-200 transition">
-                      <div class="flex items-start gap-2.5 min-w-0">
+                    <div class="group flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 px-3.5 py-3 rounded-xl border border-surface-200 bg-surface-50/50 hover:bg-white hover:border-brand-200 transition">
+                      <div class="flex items-start gap-2.5 flex-1 min-w-0">
                         <div class="flex flex-col gap-0.5 shrink-0 pt-0.5">
                           <button type="button" data-move-sec="${escapeHtml(sec.id)}" data-move-idx="${idx}" data-move-dir="-1"
                             ${isFirst ? "disabled" : ""}
@@ -467,7 +472,7 @@
                             class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Опустити нижче">▼</button>
                         </div>
                         <div class="pt-0.5">${iconSvg}</div>
-                        <div class="min-w-0">
+                        <div class="flex-1 min-w-0">
                           <div class="flex items-center gap-1.5 flex-wrap">
                             <a href="${escapeHtml(previewHref)}" target="_blank" rel="noopener noreferrer"
                               class="text-sm font-medium text-ink-900 hover:text-brand-600 break-words leading-snug">
@@ -475,14 +480,14 @@
                             </a>
                             ${statusBadge}
                           </div>
-                          <div class="text-[11px] text-ink-400 truncate mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span class="truncate max-w-xs">${escapeHtml(it.original_name || it.href)}</span>
-                            ${it.size ? `<span>· ${escapeHtml(formatBytes(it.size))}</span>` : ""}
+                          <div class="text-[11px] text-ink-400 mt-0.5 flex items-center gap-2 flex-wrap">
+                            <span class="break-all">${escapeHtml(it.original_name || it.href)}</span>
+                            ${it.size ? `<span class="shrink-0">· ${escapeHtml(formatBytes(it.size))}</span>` : ""}
                           </div>
                         </div>
                       </div>
 
-                      <div class="flex items-center gap-1.5 shrink-0 flex-wrap pl-8 sm:pl-0">
+                      <div class="flex items-center gap-1.5 shrink-0 flex-wrap pl-8 lg:pl-0">
                         <button type="button" data-edit-sec="${escapeHtml(sec.id)}" data-edit-key="${escapeHtml(it.key)}"
                           class="rounded-lg border border-surface-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 hover:bg-surface-100 transition">
                           Назва
@@ -512,10 +517,10 @@
 
         return `
           <div class="rounded-2xl bg-white border border-surface-200 overflow-hidden docs-section-card" data-drop-sec="${escapeHtml(sec.id)}" data-drop-title="${escapeHtml(sec.title)}">
-            <div class="px-5 py-3.5 bg-surface-50 border-b border-surface-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div class="min-w-0">
+            <div class="px-5 py-3.5 bg-surface-50 border-b border-surface-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+              <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="text-sm font-bold text-ink-900">${escapeHtml(sec.title)}</h3>
+                  <h3 class="text-sm font-bold text-ink-900 break-words">${escapeHtml(sec.title)}</h3>
                   <span class="text-[11px] px-2 py-0.5 rounded-full ${isCustom ? "bg-brand-50 text-brand-700" : "bg-surface-200/80 text-ink-500"}">${escapeHtml(badgeText)}</span>
                   <span class="text-xs text-ink-400">(${items.length})</span>
                 </div>
