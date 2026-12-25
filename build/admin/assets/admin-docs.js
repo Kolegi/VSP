@@ -461,8 +461,8 @@
                       : it.href;
 
                   return `
-                    <div class="group flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 px-3.5 py-3 rounded-xl border border-surface-200 bg-surface-50/50 hover:bg-white hover:border-brand-200 transition">
-                      <div class="flex items-start gap-2.5 flex-1 min-w-0">
+                    <div class="group flex flex-col gap-2.5 px-3.5 py-3 rounded-xl border border-surface-200 bg-surface-50/50 hover:bg-white hover:border-brand-200 transition">
+                      <div class="flex items-start gap-2.5 w-full min-w-0">
                         <div class="flex flex-col gap-0.5 shrink-0 pt-0.5">
                           <button type="button" data-move-sec="${escapeHtml(sec.id)}" data-move-idx="${idx}" data-move-dir="-1"
                             ${isFirst ? "disabled" : ""}
@@ -487,7 +487,7 @@
                         </div>
                       </div>
 
-                      <div class="flex items-center gap-1.5 shrink-0 flex-wrap pl-8 lg:pl-0">
+                      <div class="flex items-center gap-1.5 flex-wrap pl-8 pt-1.5 border-t border-surface-100">
                         <button type="button" data-edit-sec="${escapeHtml(sec.id)}" data-edit-key="${escapeHtml(it.key)}"
                           class="rounded-lg border border-surface-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 hover:bg-surface-100 transition">
                           Назва
