@@ -555,7 +555,7 @@
             // Вкладений Підрозділ усередині спільної підложки Розділу (БЕЗ кнопки "+ Підрозділ"!)
             const isCustomSub = child.source === "custom";
             return `
-              <div class="rounded-xl border border-surface-200 border-l-4 border-l-brand-400 bg-surface-50/70 overflow-hidden docs-section-card" data-drop-sec="${escapeHtml(child.id)}" data-drop-title="${escapeHtml(child.title)}">
+              <div class="rounded-xl border border-surface-200 bg-surface-50/70 overflow-hidden docs-section-card" data-drop-sec="${escapeHtml(child.id)}" data-drop-title="${escapeHtml(child.title)}">
                 <div class="px-3.5 py-2.5 bg-surface-100/70 border-b border-surface-200 flex flex-col gap-2">
                   <div class="flex items-center gap-2 min-w-0">
                     ${
