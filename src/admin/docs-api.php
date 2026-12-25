@@ -175,6 +175,7 @@ if ($action === 'upload' && $method === 'POST') {
                         'id' => $newSecId,
                         'title' => 'Документація',
                         'position' => 'top',
+                        'heading_style' => 'main',
                         'items' => [],
                     ];
                     $sectionId = $newSecId;
@@ -284,6 +285,7 @@ if ($action === 'add_link' && $method === 'POST') {
                         'id' => $newSecId,
                         'title' => 'Документація',
                         'position' => 'top',
+                        'heading_style' => 'main',
                         'items' => [],
                     ];
                     $sectionId = $newSecId;
@@ -840,29 +842,41 @@ if ($action === 'reorder' && $method === 'POST') {
     }
 }
 
-// 11. Створення нового підрозділу на сторінці
+// 11. Створення нового розділу (main) або підрозділу (sub) на сторінці
 if ($action === 'create_section' && $method === 'POST') {
     $input = vsp_docs_read_input();
     $page = vsp_docs_validate_page($input['page'] ?? '');
     $title = trim((string)($input['title'] ?? ''));
     $position = (string)($input['position'] ?? 'top') === 'bottom' ? 'bottom' : 'top';
+    $headingStyle = (string)($input['heading_style'] ?? 'main') === 'sub' ? 'sub' : 'main';
+    $afterSectionId = trim((string)($input['after_section_id'] ?? ''));
 
     if ($page === null) {
         vsp_json_response(['ok' => false, 'error' => 'Сторінку не знайдено.'], 400);
     }
     if ($title === '') {
-        vsp_json_response(['ok' => false, 'error' => 'Вкажіть назву нового підрозділу.'], 400);
+        vsp_json_response(['ok' => false, 'error' => 'Вкажіть назву розділу або підрозділу.'], 400);
     }
 
     try {
-        $result = vsp_docs_with_lock(function () use ($page, $title, $position) {
+        $result = vsp_docs_with_lock(function () use ($page, $title, $position, $headingStyle, $afterSectionId) {
             $store = vsp_docs_read_store();
             vsp_docs_ensure_page_entry($store, $page);
+
+            // Отримуємо поточний порядок усіх розділів ДО вставки (щоб точно вставити після after_section_id)
+            $mergedBefore = vsp_docs_get_merged_page($page, $store);
+            $currentIds = [];
+            if ($mergedBefore !== null && !empty($mergedBefore['sections'])) {
+                foreach ($mergedBefore['sections'] as $s) {
+                    $currentIds[] = $s['id'];
+                }
+            }
 
             $newSec = [
                 'id' => 'csec_' . time() . '_' . bin2hex(random_bytes(2)),
                 'title' => $title,
                 'position' => $position,
+                'heading_style' => $headingStyle,
                 'items' => [],
             ];
             if ($position === 'top') {
@@ -871,8 +885,16 @@ if ($action === 'create_section' && $method === 'POST') {
                 $store['pages'][$page]['custom_sections'][] = $newSec;
             }
 
-            // Якщо порядок розділів уже заданий — додаємо новий розділ у потрібний край
-            if (!empty($store['pages'][$page]['section_order']) && is_array($store['pages'][$page]['section_order'])) {
+            if ($afterSectionId !== '' && in_array($afterSectionId, $currentIds, true)) {
+                $newOrder = [];
+                foreach ($currentIds as $cid) {
+                    $newOrder[] = $cid;
+                    if ($cid === $afterSectionId) {
+                        $newOrder[] = $newSec['id'];
+                    }
+                }
+                $store['pages'][$page]['section_order'] = $newOrder;
+            } elseif (!empty($store['pages'][$page]['section_order']) && is_array($store['pages'][$page]['section_order'])) {
                 if ($position === 'top') {
                     array_unshift($store['pages'][$page]['section_order'], $newSec['id']);
                 } else {
@@ -912,33 +934,25 @@ if (($action === 'update_section' || $action === 'delete_section') && $method ==
 
             if ($action === 'update_section') {
                 $title = trim((string)($input['title'] ?? ''));
-                $position = (string)($input['position'] ?? 'top') === 'bottom' ? 'bottom' : 'top';
+                $headingStyle = (string)($input['heading_style'] ?? 'main') === 'sub' ? 'sub' : 'main';
                 if ($title === '') {
-                    throw new RuntimeException('Назва підрозділу не може бути порожньою.');
+                    throw new RuntimeException('Назва розділу не може бути порожньою.');
                 }
                 $found = false;
                 foreach ($store['pages'][$page]['custom_sections'] as &$cs) {
                     if (($cs['id'] ?? '') === $sectionId) {
                         $cs['title'] = $title;
-                        $cs['position'] = $position;
+                        $cs['heading_style'] = $headingStyle;
+                        if (isset($input['position'])) {
+                            $cs['position'] = (string)$input['position'] === 'bottom' ? 'bottom' : 'top';
+                        }
                         $found = true;
                         break;
                     }
                 }
                 unset($cs);
                 if (!$found) {
-                    throw new RuntimeException('Підрозділ не знайдено.');
-                }
-                if (!empty($store['pages'][$page]['section_order']) && is_array($store['pages'][$page]['section_order'])) {
-                    $so = array_values(array_filter($store['pages'][$page]['section_order'], function ($sid) use ($sectionId) {
-                        return $sid !== $sectionId;
-                    }));
-                    if ($position === 'top') {
-                        array_unshift($so, $sectionId);
-                    } else {
-                        $so[] = $sectionId;
-                    }
-                    $store['pages'][$page]['section_order'] = $so;
+                    throw new RuntimeException('Розділ не знайдено.');
                 }
             } else {
                 $newList = [];

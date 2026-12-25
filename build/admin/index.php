@@ -32,7 +32,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
   <meta name="robots" content="noindex, nofollow" />
   <title>Панель новин — <?php echo htmlspecialchars((string)$cfg['site_name'], ENT_QUOTES, 'UTF-8'); ?></title>
   <link rel="icon" type="image/png" sizes="32x32" href="/image/favicon/favicon-32x32.png" />
-  <link rel="stylesheet" href="./assets/admin.css?v=7" />
+  <link rel="stylesheet" href="./assets/admin.css?v=8" />
 </head>
 <body class="min-h-screen bg-surface-100 text-ink-900">
 
@@ -335,7 +335,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
                     id="btn-docs-new-section"
                     class="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100 transition whitespace-nowrap"
                   >
-                    <span>+ Новий підрозділ</span>
+                    <span>+ Новий розділ</span>
                   </button>
                   <button
                     type="button"
@@ -903,24 +903,35 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     </div>
   </div>
 
-  <!-- Модалка створення / редагування підрозділу -->
+  <!-- Модалка створення / редагування розділу або підрозділу -->
   <div id="docs-section-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
     <div class="w-full max-w-md rounded-2xl bg-white shadow-xl border border-surface-200 overflow-hidden">
       <div class="px-6 py-4 border-b border-surface-200 flex items-center justify-between">
-        <h3 id="docs-section-modal-title" class="text-base font-bold text-ink-900">Новий підрозділ</h3>
+        <div>
+          <h3 id="docs-section-modal-title" class="text-base font-bold text-ink-900">Новий розділ</h3>
+          <p id="docs-section-modal-subtitle" class="hidden text-xs text-ink-400 mt-0.5"></p>
+        </div>
         <button type="button" data-close-modal="docs-section-modal" class="p-1.5 rounded-lg text-ink-400 hover:bg-surface-100">✕</button>
       </div>
       <form id="docs-section-form" class="p-6 space-y-4">
         <div>
-          <label for="docs-section-title" class="block text-xs font-semibold text-ink-700 mb-1">Заголовок підрозділу</label>
-          <input type="text" id="docs-section-title" required placeholder="Напр.: Документація 2026–2027 н.р." class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
+          <label for="docs-section-title" class="block text-xs font-semibold text-ink-700 mb-1">Заголовок</label>
+          <input type="text" id="docs-section-title" required placeholder="Напр.: Документація або Атестація 2026-2027 н.р." class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
         </div>
         <div>
-          <label for="docs-section-position" class="block text-xs font-semibold text-ink-700 mb-1">Розташування на сторінці</label>
-          <select id="docs-section-position" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
-            <option value="top">Зверху (перед існуючими розділами)</option>
-            <option value="bottom">Знизу (після існуючих розділів / перед футером)</option>
+          <label for="docs-section-style" class="block text-xs font-semibold text-ink-700 mb-1">Рівень заголовка на сайті</label>
+          <select id="docs-section-style" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
+            <option value="main">Великий розділ (як «Документація»)</option>
+            <option value="sub">Малий сірий підрозділ (як «Атестація 2025-2026 н.р.»)</option>
           </select>
+        </div>
+        <div id="docs-section-position-wrap">
+          <label for="docs-section-position" class="block text-xs font-semibold text-ink-700 mb-1">Початкове розташування</label>
+          <select id="docs-section-position" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
+            <option value="top">Зверху сторінки</option>
+            <option value="bottom">Знизу сторінки</option>
+          </select>
+          <p class="text-[11px] text-ink-400 mt-1">Далі розділ чи підрозділ можна переміщати у будь-яке місце стрілками ▲ / ▼.</p>
         </div>
         <div id="docs-section-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-700"></div>
         <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-surface-200">
@@ -944,6 +955,6 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
   </script>
   <script src="./assets/rich-editor.js?v=1"></script>
   <script src="./assets/admin.js?v=11"></script>
-  <script src="./assets/admin-docs.js?v=4"></script>
+  <script src="./assets/admin-docs.js?v=5"></script>
 </body>
 </html>

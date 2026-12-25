@@ -239,65 +239,44 @@
     }
   }
 
-  function renderOuterCustomSection(cs) {
+  function renderCustomSectionElement(cs, isBodyLevel) {
+    var isSub = cs.heading_style === "sub";
+    var items = Array.isArray(cs.items) ? cs.items : [];
+
+    var list = document.createElement("div");
+    list.className = "flex flex-col gap-1";
+    for (var i = 0; i < items.length; i++) {
+      list.appendChild(createCardElement(items[i]));
+    }
+
+    var innerCol = document.createElement("div");
+    innerCol.className = isSub
+      ? "flex flex-col gap-3"
+      : (isBodyLevel ? "flex flex-col gap-5" : "flex flex-col gap-5 mt-8");
+
+    var heading = document.createElement(isSub ? "h5" : "h2");
+    heading.className = isSub
+      ? "text-xs font-normal text-grey-04"
+      : "text-5xl text-grey-02";
+    heading.textContent = cs.title || (isSub ? "Підрозділ" : "Документація");
+
+    innerCol.appendChild(heading);
+    innerCol.appendChild(list);
+
+    if (!isBodyLevel) {
+      innerCol.setAttribute("data-vsp-custom-section", cs.id || "");
+      return innerCol;
+    }
+
     var outer = document.createElement("div");
-    outer.className = "documets mt-14";
+    outer.className = isSub ? "documets mt-6" : "documets mt-14";
     outer.setAttribute("data-vsp-custom-section", cs.id || "");
 
     var wrapper = document.createElement("div");
     wrapper.className = "wrapper";
-
-    var col = document.createElement("div");
-    col.className = "flex flex-col gap-5";
-
-    var heading = document.createElement("h2");
-    heading.className = "text-5xl text-grey-02";
-    heading.textContent = cs.title || "Документація";
-
-    var list = document.createElement("div");
-    list.className = "flex flex-col gap-1";
-
-    var items = Array.isArray(cs.items) ? cs.items : [];
-    for (var i = 0; i < items.length; i++) {
-      list.appendChild(createCardElement(items[i]));
-    }
-
-    col.appendChild(heading);
-    col.appendChild(list);
-    wrapper.appendChild(col);
+    wrapper.appendChild(innerCol);
     outer.appendChild(wrapper);
     return outer;
-  }
-
-  function detectInnerHeadingTemplate(parentEl) {
-    var subH = parentEl.querySelector("h5, h4, h3, h2");
-    if (subH) {
-      return { tag: subH.tagName.toLowerCase(), className: subH.className || "text-xs font-normal text-grey-04" };
-    }
-    return { tag: "h5", className: "text-xs font-normal text-grey-04" };
-  }
-
-  function renderInnerCustomSection(cs, headingTpl) {
-    var wrap = document.createElement("div");
-    wrap.className = "flex flex-col gap-3";
-    wrap.setAttribute("data-vsp-custom-section", cs.id || "");
-
-    var tag = headingTpl && headingTpl.tag ? headingTpl.tag : "h5";
-    var heading = document.createElement(tag);
-    heading.className = headingTpl && headingTpl.className ? headingTpl.className : "text-xs font-normal text-grey-04";
-    heading.textContent = cs.title || "Документація";
-
-    var list = document.createElement("div");
-    list.className = "flex flex-col gap-1";
-
-    var items = Array.isArray(cs.items) ? cs.items : [];
-    for (var i = 0; i < items.length; i++) {
-      list.appendChild(createCardElement(items[i]));
-    }
-
-    wrap.appendChild(heading);
-    wrap.appendChild(list);
-    return wrap;
   }
 
   function countSectionsInside(el, domSections) {
@@ -414,7 +393,7 @@
       var footer = document.getElementById("footer-container");
       var fragEmpty = document.createDocumentFragment();
       for (var fi = 0; fi < orderedEmptyIds.length; fi++) {
-        fragEmpty.appendChild(renderOuterCustomSection(nonEmptyCustomById[orderedEmptyIds[fi]]));
+        fragEmpty.appendChild(renderCustomSectionElement(nonEmptyCustomById[orderedEmptyIds[fi]], true));
       }
       if (footer && footer.parentNode) {
         footer.parentNode.insertBefore(fragEmpty, footer);
@@ -469,7 +448,6 @@
 
     if (allShareParent && commonParent) {
       var isBodyLevel = commonParent === document.body;
-      var headingTpl = isBodyLevel ? null : detectInnerHeadingTemplate(commonParent);
 
       var anchor = document.createComment("vsp-sections-anchor");
       commonParent.insertBefore(anchor, firstHtmlUnit.nodes[0]);
@@ -483,11 +461,7 @@
             frag.appendChild(nList[ni]);
           }
         } else if (nonEmptyCustomById[id]) {
-          frag.appendChild(
-            isBodyLevel
-              ? renderOuterCustomSection(nonEmptyCustomById[id])
-              : renderInnerCustomSection(nonEmptyCustomById[id], headingTpl)
-          );
+          frag.appendChild(renderCustomSectionElement(nonEmptyCustomById[id], isBodyLevel));
         }
       }
 
@@ -503,28 +477,22 @@
       if (!nonEmptyCustomById[cid]) continue;
 
       var inserted = false;
-      // Шукаємо найближчу наступну HTML-секцію
       for (var nextIdx = m + 1; nextIdx < finalOrder.length; nextIdx++) {
         var nextUnit = units[finalOrder[nextIdx]];
         if (nextUnit && nextUnit.parent) {
           var isNextBody = nextUnit.parent === document.body;
-          var elNext = isNextBody
-            ? renderOuterCustomSection(nonEmptyCustomById[cid])
-            : renderInnerCustomSection(nonEmptyCustomById[cid], detectInnerHeadingTemplate(nextUnit.parent));
+          var elNext = renderCustomSectionElement(nonEmptyCustomById[cid], isNextBody);
           nextUnit.parent.insertBefore(elNext, nextUnit.nodes[0]);
           inserted = true;
           break;
         }
       }
       if (!inserted) {
-        // Інакше ставимо після останньої попередньої HTML-секції
         for (var prevIdx = m - 1; prevIdx >= 0; prevIdx--) {
           var prevUnit = units[finalOrder[prevIdx]];
           if (prevUnit && prevUnit.parent) {
             var isPrevBody = prevUnit.parent === document.body;
-            var elPrev = isPrevBody
-              ? renderOuterCustomSection(nonEmptyCustomById[cid])
-              : renderInnerCustomSection(nonEmptyCustomById[cid], detectInnerHeadingTemplate(prevUnit.parent));
+            var elPrev = renderCustomSectionElement(nonEmptyCustomById[cid], isPrevBody);
             var lastNode = prevUnit.nodes[prevUnit.nodes.length - 1];
             prevUnit.parent.insertBefore(elPrev, lastNode.nextSibling);
             inserted = true;
@@ -534,7 +502,7 @@
       }
       if (!inserted) {
         var ftr = document.getElementById("footer-container");
-        var elEnd = renderOuterCustomSection(nonEmptyCustomById[cid]);
+        var elEnd = renderCustomSectionElement(nonEmptyCustomById[cid], true);
         if (ftr && ftr.parentNode) ftr.parentNode.insertBefore(elEnd, ftr);
         else document.body.appendChild(elEnd);
       }

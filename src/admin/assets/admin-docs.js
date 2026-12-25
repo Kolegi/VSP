@@ -20,6 +20,7 @@
     replaceTarget: null, // { sectionId, item }
     sectionModalMode: "create", // 'create' | 'edit'
     sectionEditId: "",
+    sectionAfterId: "",
   };
 
   function getCsrf() {
@@ -419,7 +420,7 @@
             </button>
             <button type="button" id="btn-docs-empty-new-sec"
               class="rounded-xl border border-surface-200 bg-white px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-100 transition">
-              + Створити власний підрозділ
+              + Створити новий розділ
             </button>
           </div>
         </div>
@@ -430,14 +431,17 @@
     container.innerHTML = sections
       .map((sec, secIdx) => {
         const isCustom = sec.source === "custom";
+        const isSub = sec.heading_style === "sub";
         const isFirstSec = secIdx === 0;
         const isLastSec = secIdx === sections.length - 1;
         const canReorderSections = sections.length > 1;
-        const badgeText = isCustom
-          ? "Власний підрозділ"
+        const badgeText = isSub
+          ? (isCustom ? "Власний підрозділ" : "Підрозділ")
+          : isCustom
+          ? "Власний розділ"
           : sec.style === "links"
           ? "Текстові посилання"
-          : "Розділ сайту";
+          : "Розділ";
 
         const items = Array.isArray(sec.items) ? sec.items : [];
         const itemsHtml =
@@ -519,28 +523,29 @@
                 .join("");
 
         return `
-          <div class="rounded-2xl bg-white border border-surface-200 overflow-hidden docs-section-card" data-drop-sec="${escapeHtml(sec.id)}" data-drop-title="${escapeHtml(sec.title)}">
-            <div class="px-4 sm:px-5 py-3.5 bg-surface-50 border-b border-surface-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div class="rounded-2xl bg-white border border-surface-200 overflow-hidden docs-section-card ${isSub ? "ml-4 sm:ml-8 border-l-4 border-l-brand-300" : ""}" data-drop-sec="${escapeHtml(sec.id)}" data-drop-title="${escapeHtml(sec.title)}">
+            <div class="px-4 sm:px-5 py-3.5 ${isSub ? "bg-surface-50/60" : "bg-surface-50"} border-b border-surface-200 flex flex-col gap-2.5">
               <div class="flex items-center gap-2.5 flex-1 min-w-0">
                 ${
                   canReorderSections
                     ? `<div class="flex flex-col gap-0.5 shrink-0">
                         <button type="button" data-move-section-idx="${secIdx}" data-move-section-dir="-1"
                           ${isFirstSec ? "disabled" : ""}
-                          class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Перемістити розділ вище">▲</button>
+                          class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Перемістити вище">▲</button>
                         <button type="button" data-move-section-idx="${secIdx}" data-move-section-dir="1"
                           ${isLastSec ? "disabled" : ""}
-                          class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Перемістити розділ нижче">▼</button>
+                          class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Перемістити нижче">▼</button>
                       </div>`
                     : ""
                 }
                 <div class="flex items-center gap-2 flex-wrap min-w-0">
-                  <h3 class="text-sm font-bold text-ink-900 break-words">${escapeHtml(sec.title)}</h3>
-                  <span class="text-[11px] px-2 py-0.5 rounded-full ${isCustom ? "bg-brand-50 text-brand-700" : "bg-surface-200/80 text-ink-500"}">${escapeHtml(badgeText)}</span>
+                  ${isSub ? `<span class="text-brand-600 font-bold text-sm leading-none" title="Підрозділ">↳</span>` : ""}
+                  <h3 class="${isSub ? "text-sm font-semibold text-ink-700" : "text-base font-bold text-ink-900"} break-words">${escapeHtml(sec.title)}</h3>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full ${isSub ? "bg-brand-50 text-brand-700 border border-brand-100" : isCustom ? "bg-brand-50 text-brand-700" : "bg-surface-200/80 text-ink-600"}">${escapeHtml(badgeText)}</span>
                   <span class="text-xs text-ink-400">(${items.length})</span>
                 </div>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap ${canReorderSections ? "pl-8" : ""}">
                 <button type="button" data-open-upload="${escapeHtml(sec.id)}" data-sec-title="${escapeHtml(sec.title)}"
                   class="rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700 transition">
                   + Файл(и)
@@ -548,6 +553,10 @@
                 <button type="button" data-open-link="${escapeHtml(sec.id)}" data-sec-title="${escapeHtml(sec.title)}"
                   class="rounded-xl border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-ink-700 hover:bg-surface-100 transition">
                   + Посилання
+                </button>
+                <button type="button" data-add-sub-after="${escapeHtml(sec.id)}" data-sec-title="${escapeHtml(sec.title)}"
+                  class="rounded-xl border border-brand-200 bg-brand-50/70 px-3 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-100 transition">
+                  + Підрозділ
                 </button>
                 ${
                   isCustom
@@ -692,7 +701,13 @@
         }
 
         if (e.target.closest("#btn-docs-empty-new-sec")) {
-          openSectionModal("create");
+          openSectionModal("create", null, "main", "");
+          return;
+        }
+
+        const addSubBtn = e.target.closest("[data-add-sub-after]");
+        if (addSubBtn) {
+          openSectionModal("create", null, "sub", addSubBtn.dataset.addSubAfter, addSubBtn.dataset.secTitle);
           return;
         }
 
@@ -926,7 +941,7 @@
 
     // Кнопки шапки робочої області
     const btnNewSec = $("btn-docs-new-section");
-    if (btnNewSec) btnNewSec.addEventListener("click", () => openSectionModal("create"));
+    if (btnNewSec) btnNewSec.addEventListener("click", () => openSectionModal("create", null, "main", ""));
 
     const btnArch = $("btn-docs-toggle-archive");
     if (btnArch) {
@@ -1144,7 +1159,7 @@
       });
     }
 
-    // Форма створення/редагування підрозділу
+    // Форма створення/редагування розділу або підрозділу
     const secForm = $("docs-section-form");
     if (secForm) {
       secForm.addEventListener("submit", async (e) => {
@@ -1154,34 +1169,74 @@
         btn.disabled = true;
 
         const isEdit = docsState.sectionModalMode === "edit";
+        const headingStyle = $("docs-section-style") ? $("docs-section-style").value : "main";
+        const payload = {
+          page: docsState.selectedPage,
+          title: $("docs-section-title").value.trim(),
+          heading_style: headingStyle,
+        };
+        if (isEdit) {
+          payload.section_id = docsState.sectionEditId;
+        } else {
+          payload.position = $("docs-section-position").value;
+          if (docsState.sectionAfterId) {
+            payload.after_section_id = docsState.sectionAfterId;
+          }
+        }
+
         const res = await docsApi(isEdit ? "update_section" : "create_section", {
           method: "POST",
-          json: {
-            page: docsState.selectedPage,
-            section_id: isEdit ? docsState.sectionEditId : undefined,
-            title: $("docs-section-title").value.trim(),
-            position: $("docs-section-position").value,
-          },
+          json: payload,
         });
         btn.disabled = false;
 
         if (!res.ok) {
-          showBoxError("docs-section-error", res.data.error || "Помилка збереження підрозділу.");
+          showBoxError("docs-section-error", res.data.error || "Помилка збереження.");
           return;
         }
         closeModal("docs-section-modal");
         applyUpdatedPageData(res.data.data);
-        toast(isEdit ? "Підрозділ оновлено." : "Новий підрозділ створено.");
+        toast(isEdit ? "Зміни збережено." : (headingStyle === "sub" ? "Новий підрозділ створено." : "Новий розділ створено."));
       });
     }
   }
 
-  function openSectionModal(mode, secObj) {
+  function openSectionModal(mode, secObj, defaultStyle, afterSectionId, afterSectionTitle) {
     docsState.sectionModalMode = mode;
     docsState.sectionEditId = secObj ? secObj.id : "";
-    $("docs-section-modal-title").textContent = mode === "edit" ? "Налаштування підрозділу" : "Новий підрозділ";
+    docsState.sectionAfterId = afterSectionId || "";
+
+    const styleVal = secObj ? (secObj.heading_style || "main") : (defaultStyle || "main");
+    const isSub = styleVal === "sub";
+
+    $("docs-section-modal-title").textContent =
+      mode === "edit"
+        ? (isSub ? "Налаштування підрозділу" : "Налаштування розділу")
+        : (isSub ? "Новий підрозділ" : "Новий розділ");
+
+    const subEl = $("docs-section-modal-subtitle");
+    if (subEl) {
+      if (mode === "create" && afterSectionTitle) {
+        subEl.textContent = `Буде додано після: «${afterSectionTitle}»`;
+        subEl.classList.remove("hidden");
+      } else {
+        subEl.textContent = "";
+        subEl.classList.add("hidden");
+      }
+    }
+
     $("docs-section-title").value = secObj ? secObj.title : "";
+    if ($("docs-section-style")) {
+      $("docs-section-style").value = styleVal;
+    }
     $("docs-section-position").value = secObj ? (secObj.position || "top") : "top";
+
+    const posWrap = $("docs-section-position-wrap");
+    if (posWrap) {
+      // Якщо створюємо підрозділ після конкретного розділу або редагуємо — вибір top/bottom не потрібен (є стрілки ▲/▼)
+      posWrap.classList.toggle("hidden", mode === "edit" || !!afterSectionId);
+    }
+
     showBoxError("docs-section-error", "");
     openModal("docs-section-modal");
   }

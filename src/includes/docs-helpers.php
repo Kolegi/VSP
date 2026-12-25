@@ -290,18 +290,27 @@ function vsp_docs_prev_element($node)
 }
 
 /**
- * Визначає заголовок секції документів для відображення в адмінці.
+ * Визначає заголовок та візуальний рівень (main = великий розділ, sub = малий сірий підрозділ) секції документів.
  */
-function vsp_docs_detect_section_title($container, $index)
+function vsp_docs_detect_section_meta($container, $index)
 {
     $headingTags = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p'];
+
+    $classify = function ($el) {
+        $tag = strtolower($el->tagName);
+        $cls = strtolower((string)$el->getAttribute('class'));
+        if ($tag === 'h5' || $tag === 'h6' || strpos($cls, 'text-xs') !== false || strpos($cls, 'text-grey-04') !== false) {
+            return 'sub';
+        }
+        return 'main';
+    };
 
     // 1. Попередній елемент-сусід контейнера
     $prev = vsp_docs_prev_element($container);
     if ($prev && in_array(strtolower($prev->tagName), $headingTags, true)) {
         $t = vsp_docs_clean_text($prev->textContent);
         if ($t !== '' && vsp_docs_strlen($t) <= 180) {
-            return $t;
+            return ['title' => $t, 'heading_style' => $classify($prev)];
         }
     }
 
@@ -309,7 +318,7 @@ function vsp_docs_detect_section_title($container, $index)
     if ($prev && strtolower($prev->tagName) === 'div') {
         $t = vsp_docs_clean_text($prev->textContent);
         if ($t !== '' && vsp_docs_strlen($t) <= 120 && $prev->getElementsByTagName('a')->length === 0) {
-            return $t;
+            return ['title' => $t, 'heading_style' => 'sub'];
         }
     }
 
@@ -320,19 +329,21 @@ function vsp_docs_detect_section_title($container, $index)
         if ($pPrev && in_array(strtolower($pPrev->tagName), $headingTags, true)) {
             $t = vsp_docs_clean_text($pPrev->textContent);
             if ($t !== '' && vsp_docs_strlen($t) <= 180) {
-                return $t;
+                return ['title' => $t, 'heading_style' => $classify($pPrev)];
             }
         }
-        // Попередній елемент всередині батьківського div може бути div із заголовком
         if ($pPrev && strtolower($pPrev->tagName) === 'div' && $pPrev->getElementsByTagName('a')->length === 0) {
             $t = vsp_docs_clean_text($pPrev->textContent);
             if ($t !== '' && vsp_docs_strlen($t) <= 120) {
-                return $t;
+                return ['title' => $t, 'heading_style' => 'sub'];
             }
         }
     }
 
-    return $index === 0 ? 'Документація' : ('Розділ ' . ($index + 1));
+    return [
+        'title' => $index === 0 ? 'Документація' : ('Підрозділ ' . ($index + 1)),
+        'heading_style' => $index === 0 ? 'main' : 'sub',
+    ];
 }
 
 /**
@@ -438,11 +449,13 @@ function vsp_docs_scan_page_html($page)
             }
 
             if (count($items) > 0) {
+                $meta = vsp_docs_detect_section_meta($container, $secIdx);
                 $sections[] = [
                     'id' => 'sec_' . $secIdx,
                     'source' => 'html',
                     'index' => $secIdx,
-                    'title' => vsp_docs_detect_section_title($container, $secIdx),
+                    'title' => $meta['title'],
+                    'heading_style' => $meta['heading_style'],
                     'style' => 'cards',
                     'items' => $items,
                 ];
@@ -485,11 +498,13 @@ function vsp_docs_scan_page_html($page)
                 }
 
                 if (count($items) > 0) {
+                    $meta = vsp_docs_detect_section_meta($container, $secIdx);
                     $sections[] = [
                         'id' => 'sec_' . $secIdx,
                         'source' => 'html',
                         'index' => $secIdx,
-                        'title' => vsp_docs_detect_section_title($container, $secIdx),
+                        'title' => $meta['title'],
+                        'heading_style' => $meta['heading_style'],
                         'style' => 'links',
                         'items' => $items,
                     ];
@@ -725,6 +740,7 @@ function vsp_docs_get_merged_page($page, $store)
             'id' => $secId,
             'source' => 'html',
             'title' => $sec['title'],
+            'heading_style' => (string)($sec['heading_style'] ?? 'main'),
             'style' => $sec['style'],
             'items' => $orderedItems,
         ];
@@ -766,6 +782,7 @@ function vsp_docs_get_merged_page($page, $store)
             'source' => 'custom',
             'title' => (string)($cs['title'] ?? 'Документація'),
             'position' => (string)($cs['position'] ?? 'top') === 'bottom' ? 'bottom' : 'top',
+            'heading_style' => (string)($cs['heading_style'] ?? 'main') === 'sub' ? 'sub' : 'main',
             'style' => 'cards',
             'items' => $csItems,
         ];

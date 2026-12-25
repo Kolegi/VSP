@@ -118,6 +118,7 @@ if (!empty($pageCfg['custom_sections']) && is_array($pageCfg['custom_sections'])
             'id' => (string)$cs['id'],
             'title' => (string)($cs['title'] ?? 'Документація'),
             'position' => ((string)($cs['position'] ?? 'top') === 'bottom') ? 'bottom' : 'top',
+            'heading_style' => ((string)($cs['heading_style'] ?? 'main') === 'sub') ? 'sub' : 'main',
             'items' => $items,
         ];
     }
