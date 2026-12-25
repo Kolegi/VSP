@@ -573,7 +573,7 @@
                     <div class="flex items-center gap-2 flex-wrap min-w-0">
                       <span class="text-brand-600 font-bold text-sm leading-none">↳</span>
                       <h4 class="text-sm font-semibold text-ink-800 break-words">${escapeHtml(child.title)}</h4>
-                      <span class="text-[10px] px-2 py-0.5 rounded-full bg-white border border-surface-200 text-ink-500">${isCustomSub ? "Доданий підрозділ" : "Підрозділ"}</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded-full bg-white border border-surface-200 text-ink-500">${isCustomSub ? "Підрозділ (додано)" : "Підрозділ"}</span>
                       <span class="text-xs text-ink-400">(${(child.items || []).length})</span>
                     </div>
                   </div>
@@ -627,7 +627,7 @@
                 }
                 <div class="flex items-center gap-2 flex-wrap min-w-0">
                   <h3 class="text-base font-bold text-ink-900 break-words leading-snug">${escapeHtml(grp.title)}</h3>
-                  <span class="text-[11px] px-2 py-0.5 rounded-full ${isCustomGrp ? "bg-brand-50 text-brand-700" : "bg-surface-200/80 text-ink-600"}">${isCustomGrp ? "Власний розділ" : "Розділ сайту"}</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full ${isCustomGrp ? "bg-brand-50 text-brand-700" : "bg-surface-200/80 text-ink-600"}">${isCustomGrp ? "Розділ (додано)" : "Розділ сайту"}</span>
                   <span class="text-xs text-ink-400">(${totalItems})</span>
                 </div>
               </div>

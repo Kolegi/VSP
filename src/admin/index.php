@@ -32,7 +32,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
   <meta name="robots" content="noindex, nofollow" />
   <title>Панель новин — <?php echo htmlspecialchars((string)$cfg['site_name'], ENT_QUOTES, 'UTF-8'); ?></title>
   <link rel="icon" type="image/png" sizes="32x32" href="/image/favicon/favicon-32x32.png" />
-  <link rel="stylesheet" href="./assets/admin.css?v=10" />
+  <link rel="stylesheet" href="./assets/admin.css?v=11" />
 </head>
 <body class="min-h-screen bg-surface-100 text-ink-900">
 
@@ -299,7 +299,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
           </aside>
 
           <!-- Права колонка: редактор документів обраної сторінки -->
-          <div class="min-w-0 space-y-4">
+          <div class="min-w-0">
             <!-- Порожній стан до вибору сторінки -->
             <div id="docs-empty-selection" class="rounded-2xl bg-white border border-surface-200 p-10 text-center">
               <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mb-4">
@@ -316,8 +316,8 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
             <!-- Робоча область обраної сторінки -->
             <div id="docs-workspace" class="hidden space-y-4">
               <!-- Шапка сторінки -->
-              <div class="rounded-2xl bg-white border border-surface-200 p-5 flex flex-col xl:flex-row xl:items-start justify-between gap-3.5">
-                <div class="flex-1 min-w-0 space-y-1.5">
+              <div class="rounded-2xl bg-white border border-surface-200 p-5 flex flex-col gap-3">
+                <div class="min-w-0 space-y-1.5">
                   <div class="flex items-center gap-2 flex-wrap">
                     <h2 id="docs-page-title" class="text-lg font-bold text-ink-900 break-words leading-snug">—</h2>
                     <span id="docs-page-style-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-surface-100 text-ink-500 shrink-0"></span>
@@ -329,7 +329,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
                     </a>
                   </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0 flex-wrap pt-1 xl:pt-0">
+                <div class="flex items-center gap-2 flex-wrap pt-2 border-t border-surface-100">
                   <button
                     type="button"
                     id="btn-docs-new-section"
@@ -948,6 +948,6 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
   </script>
   <script src="./assets/rich-editor.js?v=1"></script>
   <script src="./assets/admin.js?v=11"></script>
-  <script src="./assets/admin-docs.js?v=7"></script>
+  <script src="./assets/admin-docs.js?v=8"></script>
 </body>
 </html>
