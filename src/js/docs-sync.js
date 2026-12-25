@@ -18,13 +18,11 @@
     if (!href) return "#";
     var ver = Number(version || 0);
     if (!ver) return href;
-    // Додаємо ?v=... лише для локальних/сайтових файлів (не ламаємо зовнішні Google Drive лінки)
     var isExternal = /^https?:\/\//i.test(href) && href.indexOf(window.location.origin) !== 0;
     if (isExternal) return href;
     var hashIdx = href.indexOf("#");
     var hash = hashIdx >= 0 ? href.slice(hashIdx) : "";
     var base = hashIdx >= 0 ? href.slice(0, hashIdx) : href;
-    // Замінюємо існуючий ?v= або додаємо новий
     if (/[?&]v=[^&]*/.test(base)) {
       base = base.replace(/([?&])v=[^&]*/, "$1v=" + ver);
     } else {
@@ -90,7 +88,6 @@
     var sections = [];
     var allElements = document.body.querySelectorAll("*");
 
-    // 1. Стандартні картки: контейнери з прямими дітьми <a class="...rounded-xl...bg-white-09...">
     for (var i = 0; i < allElements.length; i++) {
       var el = allElements[i];
       var directCards = [];
@@ -114,7 +111,6 @@
       }
     }
 
-    // 2. Текстові посилання (якщо стандартних карток на сторінці немає)
     if (sections.length === 0) {
       for (var j = 0; j < allElements.length; j++) {
         var el2 = allElements[j];
@@ -156,7 +152,6 @@
         ? secObj.links[0].className
         : "text-p-lg hover:text-main underline text-[#07449F]";
 
-    // Якір для збереження позиції посилань усередині змішаного текстового контейнера
     var anchor = document.createComment("vsp-docs-anchor");
     if (secObj.links.length > 0) {
       container.insertBefore(anchor, secObj.links[0]);
@@ -214,7 +209,6 @@
         : createTextLinkElement(addItem, templateLinkClass);
     }
 
-    // Визначаємо фінальний порядок
     var finalNodes = [];
     var used = {};
 
@@ -226,7 +220,6 @@
       }
     }
 
-    // Додані елементи, яких ще немає в order — зверху або після існуючих
     var remainingKeys = Object.keys(nodesByKey);
     for (var r = 0; r < remainingKeys.length; r++) {
       var rk = remainingKeys[r];
@@ -236,7 +229,6 @@
       }
     }
 
-    // Переставляємо DOM-елементи біля якоря
     var frag = document.createDocumentFragment();
     for (var f = 0; f < finalNodes.length; f++) {
       frag.appendChild(finalNodes[f]);
@@ -247,7 +239,7 @@
     }
   }
 
-  function renderCustomSection(cs) {
+  function renderOuterCustomSection(cs) {
     var outer = document.createElement("div");
     outer.className = "documets mt-14";
     outer.setAttribute("data-vsp-custom-section", cs.id || "");
@@ -277,52 +269,274 @@
     return outer;
   }
 
-  function applyCustomSections(customSections) {
-    if (!Array.isArray(customSections) || customSections.length === 0) return;
+  function detectInnerHeadingTemplate(parentEl) {
+    var subH = parentEl.querySelector("h5, h4, h3, h2");
+    if (subH) {
+      return { tag: subH.tagName.toLowerCase(), className: subH.className || "text-xs font-normal text-grey-04" };
+    }
+    return { tag: "h5", className: "text-xs font-normal text-grey-04" };
+  }
 
-    var topList = [];
-    var bottomList = [];
-    for (var i = 0; i < customSections.length; i++) {
-      var cs = customSections[i];
-      if (!cs || !Array.isArray(cs.items) || cs.items.length === 0) continue;
-      if (cs.position === "bottom") {
-        bottomList.push(cs);
-      } else {
-        topList.push(cs);
-      }
+  function renderInnerCustomSection(cs, headingTpl) {
+    var wrap = document.createElement("div");
+    wrap.className = "flex flex-col gap-3";
+    wrap.setAttribute("data-vsp-custom-section", cs.id || "");
+
+    var tag = headingTpl && headingTpl.tag ? headingTpl.tag : "h5";
+    var heading = document.createElement(tag);
+    heading.className = headingTpl && headingTpl.className ? headingTpl.className : "text-xs font-normal text-grey-04";
+    heading.textContent = cs.title || "Документація";
+
+    var list = document.createElement("div");
+    list.className = "flex flex-col gap-1";
+
+    var items = Array.isArray(cs.items) ? cs.items : [];
+    for (var i = 0; i < items.length; i++) {
+      list.appendChild(createCardElement(items[i]));
     }
 
-    var docBlocks = document.querySelectorAll(".documets");
-    var footer = document.getElementById("footer-container");
+    wrap.appendChild(heading);
+    wrap.appendChild(list);
+    return wrap;
+  }
 
-    if (topList.length > 0) {
-      var topFrag = document.createDocumentFragment();
-      for (var t = 0; t < topList.length; t++) {
-        topFrag.appendChild(renderCustomSection(topList[t]));
-      }
-      if (docBlocks.length > 0 && docBlocks[0].parentNode) {
-        docBlocks[0].parentNode.insertBefore(topFrag, docBlocks[0]);
-      } else if (footer && footer.parentNode) {
-        footer.parentNode.insertBefore(topFrag, footer);
-      } else {
-        document.body.appendChild(topFrag);
-      }
+  function countSectionsInside(el, domSections) {
+    var count = 0;
+    for (var i = 0; i < domSections.length; i++) {
+      if (el.contains(domSections[i].container)) count++;
     }
+    return count;
+  }
 
-    if (bottomList.length > 0) {
-      var botFrag = document.createDocumentFragment();
-      for (var b = 0; b < bottomList.length; b++) {
-        botFrag.appendChild(renderCustomSection(bottomList[b]));
-      }
-      if (docBlocks.length > 0) {
-        var lastDoc = docBlocks[docBlocks.length - 1];
-        if (lastDoc.parentNode) {
-          lastDoc.parentNode.insertBefore(botFrag, lastDoc.nextSibling);
+  function isStandaloneHeading(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var tag = el.tagName.toUpperCase();
+    if (/^H[1-6]$/.test(tag)) return true;
+    if (tag === "P" && !el.querySelector("a")) return true;
+    return false;
+  }
+
+  /**
+   * Знаходить переміщуваний DOM-блок для кожної HTML-секції (разом із її заголовком).
+   */
+  function resolveSectionUnits(domSections) {
+    var units = {};
+    var claimedHeadings = [];
+
+    for (var i = 0; i < domSections.length; i++) {
+      var sec = domSections[i];
+      var el = sec.container;
+
+      // Піднімаємось вгору, поки батьківський контейнер містить ЛИШЕ цю одну секцію
+      // і не є службовою обгорткою всієї сторінки
+      while (el.parentNode && el.parentNode !== document.body) {
+        var p = el.parentNode;
+        if (
+          p.id === "header-container" ||
+          p.id === "footer-container" ||
+          p.classList.contains("title-page") ||
+          p.querySelector(".title-page, #header-container, #footer-container")
+        ) {
+          break;
         }
-      } else if (footer && footer.parentNode) {
-        footer.parentNode.insertBefore(botFrag, footer);
+        if (countSectionsInside(p, domSections) > 1) {
+          break;
+        }
+        // Зупиняємось на .documets, якщо це єдина секція в .documets
+        if (el.classList.contains("documets")) {
+          break;
+        }
+        el = p;
+      }
+
+      var nodes = [el];
+      var prev = el.previousElementSibling;
+      if (
+        prev &&
+        isStandaloneHeading(prev) &&
+        claimedHeadings.indexOf(prev) === -1 &&
+        countSectionsInside(prev, domSections) === 0
+      ) {
+        nodes = [prev, el];
+        claimedHeadings.push(prev);
+      }
+
+      units[sec.id] = {
+        id: sec.id,
+        parent: el.parentNode,
+        nodes: nodes,
+      };
+    }
+
+    return units;
+  }
+
+  function applySectionsAndCustomOrder(domSections, customSections, sectionOrder) {
+    var customList = Array.isArray(customSections) ? customSections : [];
+    var orderList = Array.isArray(sectionOrder) ? sectionOrder : [];
+
+    var nonEmptyCustomById = {};
+    var topCustom = [];
+    var bottomCustom = [];
+    for (var c = 0; c < customList.length; c++) {
+      var cs = customList[c];
+      if (!cs || !cs.id || !Array.isArray(cs.items) || cs.items.length === 0) continue;
+      nonEmptyCustomById[cs.id] = cs;
+      if (cs.position === "bottom") {
+        bottomCustom.push(cs);
       } else {
-        document.body.appendChild(botFrag);
+        topCustom.push(cs);
+      }
+    }
+
+    // Якщо на сторінці немає жодної HTML-секції — рендеримо власні секції у заданому порядку перед футером
+    if (domSections.length === 0) {
+      var defaultIds = [];
+      for (var t = 0; t < topCustom.length; t++) defaultIds.push(topCustom[t].id);
+      for (var b = 0; b < bottomCustom.length; b++) defaultIds.push(bottomCustom[b].id);
+
+      var orderedEmptyIds = [];
+      var usedEmpty = {};
+      for (var oi = 0; oi < orderList.length; oi++) {
+        if (nonEmptyCustomById[orderList[oi]] && !usedEmpty[orderList[oi]]) {
+          orderedEmptyIds.push(orderList[oi]);
+          usedEmpty[orderList[oi]] = true;
+        }
+      }
+      for (var di = 0; di < defaultIds.length; di++) {
+        if (!usedEmpty[defaultIds[di]]) {
+          orderedEmptyIds.push(defaultIds[di]);
+          usedEmpty[defaultIds[di]] = true;
+        }
+      }
+      if (orderedEmptyIds.length === 0) return;
+
+      var footer = document.getElementById("footer-container");
+      var fragEmpty = document.createDocumentFragment();
+      for (var fi = 0; fi < orderedEmptyIds.length; fi++) {
+        fragEmpty.appendChild(renderOuterCustomSection(nonEmptyCustomById[orderedEmptyIds[fi]]));
+      }
+      if (footer && footer.parentNode) {
+        footer.parentNode.insertBefore(fragEmpty, footer);
+      } else {
+        document.body.appendChild(fragEmpty);
+      }
+      return;
+    }
+
+    // Якщо немає ані custom_sections, ані section_order — нічого переставляти не потрібно
+    if (Object.keys(nonEmptyCustomById).length === 0 && orderList.length === 0) {
+      return;
+    }
+
+    // Будуємо фінальний порядок усіх секцій (HTML + непусті custom)
+    var defaultAll = [];
+    for (var t2 = 0; t2 < topCustom.length; t2++) defaultAll.push(topCustom[t2].id);
+    for (var s = 0; s < domSections.length; s++) defaultAll.push(domSections[s].id);
+    for (var b2 = 0; b2 < bottomCustom.length; b2++) defaultAll.push(bottomCustom[b2].id);
+
+    var validIds = {};
+    for (var v = 0; v < defaultAll.length; v++) validIds[defaultAll[v]] = true;
+
+    var finalOrder = [];
+    var used = {};
+    for (var k = 0; k < orderList.length; k++) {
+      var sid = orderList[k];
+      if (validIds[sid] && !used[sid]) {
+        finalOrder.push(sid);
+        used[sid] = true;
+      }
+    }
+    for (var d = 0; d < defaultAll.length; d++) {
+      if (!used[defaultAll[d]]) {
+        finalOrder.push(defaultAll[d]);
+        used[defaultAll[d]] = true;
+      }
+    }
+
+    var units = resolveSectionUnits(domSections);
+    var firstHtmlUnit = units[domSections[0].id];
+    var commonParent = firstHtmlUnit ? firstHtmlUnit.parent : null;
+    var allShareParent = !!commonParent;
+
+    for (var u = 1; u < domSections.length; u++) {
+      var un = units[domSections[u].id];
+      if (!un || un.parent !== commonParent) {
+        allShareParent = false;
+        break;
+      }
+    }
+
+    if (allShareParent && commonParent) {
+      var isBodyLevel = commonParent === document.body;
+      var headingTpl = isBodyLevel ? null : detectInnerHeadingTemplate(commonParent);
+
+      var anchor = document.createComment("vsp-sections-anchor");
+      commonParent.insertBefore(anchor, firstHtmlUnit.nodes[0]);
+
+      var frag = document.createDocumentFragment();
+      for (var p = 0; p < finalOrder.length; p++) {
+        var id = finalOrder[p];
+        if (units[id]) {
+          var nList = units[id].nodes;
+          for (var ni = 0; ni < nList.length; ni++) {
+            frag.appendChild(nList[ni]);
+          }
+        } else if (nonEmptyCustomById[id]) {
+          frag.appendChild(
+            isBodyLevel
+              ? renderOuterCustomSection(nonEmptyCustomById[id])
+              : renderInnerCustomSection(nonEmptyCustomById[id], headingTpl)
+          );
+        }
+      }
+
+      commonParent.insertBefore(frag, anchor);
+      if (anchor.parentNode) anchor.parentNode.removeChild(anchor);
+      return;
+    }
+
+    // Запасний варіант для сторінок зі змішаними контейнерами: вставляємо кожну custom-секцію
+    // відносно найближчої наступної або попередньої HTML-секції за finalOrder
+    for (var m = 0; m < finalOrder.length; m++) {
+      var cid = finalOrder[m];
+      if (!nonEmptyCustomById[cid]) continue;
+
+      var inserted = false;
+      // Шукаємо найближчу наступну HTML-секцію
+      for (var nextIdx = m + 1; nextIdx < finalOrder.length; nextIdx++) {
+        var nextUnit = units[finalOrder[nextIdx]];
+        if (nextUnit && nextUnit.parent) {
+          var isNextBody = nextUnit.parent === document.body;
+          var elNext = isNextBody
+            ? renderOuterCustomSection(nonEmptyCustomById[cid])
+            : renderInnerCustomSection(nonEmptyCustomById[cid], detectInnerHeadingTemplate(nextUnit.parent));
+          nextUnit.parent.insertBefore(elNext, nextUnit.nodes[0]);
+          inserted = true;
+          break;
+        }
+      }
+      if (!inserted) {
+        // Інакше ставимо після останньої попередньої HTML-секції
+        for (var prevIdx = m - 1; prevIdx >= 0; prevIdx--) {
+          var prevUnit = units[finalOrder[prevIdx]];
+          if (prevUnit && prevUnit.parent) {
+            var isPrevBody = prevUnit.parent === document.body;
+            var elPrev = isPrevBody
+              ? renderOuterCustomSection(nonEmptyCustomById[cid])
+              : renderInnerCustomSection(nonEmptyCustomById[cid], detectInnerHeadingTemplate(prevUnit.parent));
+            var lastNode = prevUnit.nodes[prevUnit.nodes.length - 1];
+            prevUnit.parent.insertBefore(elPrev, lastNode.nextSibling);
+            inserted = true;
+            break;
+          }
+        }
+      }
+      if (!inserted) {
+        var ftr = document.getElementById("footer-container");
+        var elEnd = renderOuterCustomSection(nonEmptyCustomById[cid]);
+        if (ftr && ftr.parentNode) ftr.parentNode.insertBefore(elEnd, ftr);
+        else document.body.appendChild(elEnd);
       }
     }
   }
@@ -351,9 +565,11 @@
           }
         }
 
-        if (Array.isArray(data.custom_sections) && data.custom_sections.length > 0) {
-          applyCustomSections(data.custom_sections);
-        }
+        applySectionsAndCustomOrder(
+          domSections,
+          data.custom_sections || [],
+          data.section_order || []
+        );
       })
       .catch(function (err) {
         if (window.console && console.warn) {

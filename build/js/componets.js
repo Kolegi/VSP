@@ -26,7 +26,7 @@ if (!document.querySelector('script[src*="winter-decor.js"]')) {
 // Динамічна синхронізація документів сторінок із панелі адміністратора
 if (!document.querySelector('script[src*="docs-sync.js"]')) {
   const docsScript = document.createElement("script");
-  docsScript.src = "/js/docs-sync.js";
+  docsScript.src = "/js/docs-sync.js?v=2";
   docsScript.defer = true;
   document.head.appendChild(docsScript);
 }

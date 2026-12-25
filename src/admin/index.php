@@ -944,6 +944,6 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
   </script>
   <script src="./assets/rich-editor.js?v=1"></script>
   <script src="./assets/admin.js?v=11"></script>
-  <script src="./assets/admin-docs.js?v=3"></script>
+  <script src="./assets/admin-docs.js?v=4"></script>
 </body>
 </html>

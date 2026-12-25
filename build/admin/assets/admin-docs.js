@@ -428,10 +428,13 @@
     }
 
     container.innerHTML = sections
-      .map((sec) => {
+      .map((sec, secIdx) => {
         const isCustom = sec.source === "custom";
+        const isFirstSec = secIdx === 0;
+        const isLastSec = secIdx === sections.length - 1;
+        const canReorderSections = sections.length > 1;
         const badgeText = isCustom
-          ? `Власний підрозділ · ${sec.position === "bottom" ? "знизу" : "зверху"}`
+          ? "Власний підрозділ"
           : sec.style === "links"
           ? "Текстові посилання"
           : "Розділ сайту";
@@ -517,9 +520,21 @@
 
         return `
           <div class="rounded-2xl bg-white border border-surface-200 overflow-hidden docs-section-card" data-drop-sec="${escapeHtml(sec.id)}" data-drop-title="${escapeHtml(sec.title)}">
-            <div class="px-5 py-3.5 bg-surface-50 border-b border-surface-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
+            <div class="px-4 sm:px-5 py-3.5 bg-surface-50 border-b border-surface-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                ${
+                  canReorderSections
+                    ? `<div class="flex flex-col gap-0.5 shrink-0">
+                        <button type="button" data-move-section-idx="${secIdx}" data-move-section-dir="-1"
+                          ${isFirstSec ? "disabled" : ""}
+                          class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Перемістити розділ вище">▲</button>
+                        <button type="button" data-move-section-idx="${secIdx}" data-move-section-dir="1"
+                          ${isLastSec ? "disabled" : ""}
+                          class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Перемістити розділ нижче">▼</button>
+                      </div>`
+                    : ""
+                }
+                <div class="flex items-center gap-2 flex-wrap min-w-0">
                   <h3 class="text-sm font-bold text-ink-900 break-words">${escapeHtml(sec.title)}</h3>
                   <span class="text-[11px] px-2 py-0.5 rounded-full ${isCustom ? "bg-brand-50 text-brand-700" : "bg-surface-200/80 text-ink-500"}">${escapeHtml(badgeText)}</span>
                   <span class="text-xs text-ink-400">(${items.length})</span>
@@ -678,6 +693,32 @@
 
         if (e.target.closest("#btn-docs-empty-new-sec")) {
           openSectionModal("create");
+          return;
+        }
+
+        // Переміщення розділу вгору / вниз
+        const moveSecBtn = e.target.closest("[data-move-section-idx]");
+        if (moveSecBtn && !moveSecBtn.disabled) {
+          const secs = docsState.pageData && Array.isArray(docsState.pageData.sections) ? docsState.pageData.sections : [];
+          const idx = parseInt(moveSecBtn.dataset.moveSectionIdx, 10);
+          const dir = parseInt(moveSecBtn.dataset.moveSectionDir, 10);
+          const newIdx = idx + dir;
+          if (newIdx < 0 || newIdx >= secs.length) return;
+          const ids = secs.map((s) => s.id);
+          const tmp = ids[idx];
+          ids[idx] = ids[newIdx];
+          ids[newIdx] = tmp;
+
+          const res = await docsApi("reorder_sections", {
+            method: "POST",
+            json: { page: docsState.selectedPage, order: ids },
+          });
+          if (res.ok) {
+            applyUpdatedPageData(res.data.data, false);
+            toast("Порядок розділів оновлено.");
+          } else {
+            toast(res.data.error || "Не вдалося змінити порядок розділів.", "error");
+          }
           return;
         }
 

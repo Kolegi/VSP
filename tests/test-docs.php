@@ -345,6 +345,52 @@ t_ok($rAddLink['status'] === 200 && count($rAddLink['json']['data']['sections'][
 $rPubVak = t_http('GET', "$base/api/documents.php?page=vakansii.html");
 t_ok($rPubVak['status'] === 200 && !empty($rPubVak['json']['modified']) && count($rPubVak['json']['custom_sections'] ?? []) === 1, 'Публічний /api/documents.php?page=vakansii.html віддає власний підрозділ');
 
+// 12b. Створення підрозділу і переміщення його в середину між існуючими розділами (pedahohichna_rada_koledzhu.html)
+$rPedCreate = t_http(
+    'POST',
+    "$base/admin/docs-api.php?action=create_section",
+    json_encode([
+        'csrf' => $csrf,
+        'page' => 'pedahohichna_rada_koledzhu.html',
+        'title' => 'Витяги з протоколів за 2027 рік',
+        'position' => 'top',
+    ]),
+    ['Content-Type: application/json'],
+    $cookies
+);
+$pedCsec = (string)($rPedCreate['json']['section_id'] ?? '');
+$pedSecs = array_map(function ($s) { return $s['id']; }, $rPedCreate['json']['data']['sections'] ?? []);
+// Переміщуємо новий розділ з 0-ї позиції на 1-у (після sec_0 "Документація", перед sec_1 "2026 рік")
+$pedReordered = $pedSecs;
+if (count($pedReordered) >= 2) {
+    $tSwap = $pedReordered[0];
+    $pedReordered[0] = $pedReordered[1];
+    $pedReordered[1] = $tSwap;
+}
+$rSecMove = t_http(
+    'POST',
+    "$base/admin/docs-api.php?action=reorder_sections",
+    json_encode([
+        'csrf' => $csrf,
+        'page' => 'pedahohichna_rada_koledzhu.html',
+        'order' => $pedReordered,
+    ]),
+    ['Content-Type: application/json'],
+    $cookies
+);
+$pedAfterIds = array_map(function ($s) { return $s['id']; }, $rSecMove['json']['data']['sections'] ?? []);
+t_ok($rSecMove['status'] === 200 && ($pedAfterIds[0] ?? '') === 'sec_0' && ($pedAfterIds[1] ?? '') === $pedCsec, 'Переміщення створеного розділу в середину між існуючими (reorder_sections)');
+
+$rPubPed = t_http('GET', "$base/api/documents.php?page=pedahohichna_rada_koledzhu.html");
+t_ok($rPubPed['status'] === 200 && ($rPubPed['json']['section_order'][1] ?? '') === $pedCsec, 'Публічний API віддає новий порядок розділів (section_order)');
+
+// Прибираємо тестовий розділ із pedahohichna_rada_koledzhu.html
+t_http('POST', "$base/admin/docs-api.php?action=delete_section", json_encode([
+    'csrf' => $csrf,
+    'page' => 'pedahohichna_rada_koledzhu.html',
+    'section_id' => $pedCsec,
+]), ['Content-Type: application/json'], $cookies);
+
 // 13. Відновлення архівного файлу + видалення і повне очищення тестових записів
 $archIdToRestore = (string)($archList[0]['id'] ?? '');
 $rRestArch = t_http(

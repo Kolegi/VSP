@@ -515,6 +515,9 @@ function vsp_docs_page_has_edits($pageCfg)
     if (!is_array($pageCfg)) {
         return false;
     }
+    if (!empty($pageCfg['section_order']) && is_array($pageCfg['section_order'])) {
+        return true;
+    }
     if (!empty($pageCfg['custom_sections']) && is_array($pageCfg['custom_sections'])) {
         return true;
     }
@@ -773,7 +776,31 @@ function vsp_docs_get_merged_page($page, $store)
         }
     }
 
-    $allSections = array_merge($topCustom, $mergedSections, $bottomCustom);
+    $defaultSections = array_merge($topCustom, $mergedSections, $bottomCustom);
+
+    // Застосовуємо збережений порядок розділів (section_order), якщо він заданий
+    $sectionOrder = isset($pageCfg['section_order']) && is_array($pageCfg['section_order']) ? $pageCfg['section_order'] : [];
+    if (count($sectionOrder) > 0) {
+        $byId = [];
+        foreach ($defaultSections as $s) {
+            $byId[$s['id']] = $s;
+        }
+        $allSections = [];
+        $usedSec = [];
+        foreach ($sectionOrder as $sid) {
+            if (isset($byId[$sid]) && !isset($usedSec[$sid])) {
+                $allSections[] = $byId[$sid];
+                $usedSec[$sid] = true;
+            }
+        }
+        foreach ($defaultSections as $s) {
+            if (!isset($usedSec[$s['id']])) {
+                $allSections[] = $s;
+            }
+        }
+    } else {
+        $allSections = $defaultSections;
+    }
 
     // Архівні файли для цієї сторінки
     $pageArchive = [];
@@ -803,6 +830,7 @@ function vsp_docs_get_merged_page($page, $store)
         'title' => $scan['title'],
         'style' => $scan['style'],
         'updated_at' => (string)($pageCfg['updated_at'] ?? ''),
+        'section_order' => $sectionOrder,
         'sections' => $allSections,
         'hidden_html' => $hiddenHtmlItems,
         'archive' => $pageArchive,

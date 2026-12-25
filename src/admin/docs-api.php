@@ -871,6 +871,15 @@ if ($action === 'create_section' && $method === 'POST') {
                 $store['pages'][$page]['custom_sections'][] = $newSec;
             }
 
+            // Якщо порядок розділів уже заданий — додаємо новий розділ у потрібний край
+            if (!empty($store['pages'][$page]['section_order']) && is_array($store['pages'][$page]['section_order'])) {
+                if ($position === 'top') {
+                    array_unshift($store['pages'][$page]['section_order'], $newSec['id']);
+                } else {
+                    $store['pages'][$page]['section_order'][] = $newSec['id'];
+                }
+            }
+
             $store['pages'][$page]['updated_at'] = date('c');
             vsp_docs_touch_recent($store, $page);
             vsp_docs_write_store($store);
@@ -920,6 +929,17 @@ if (($action === 'update_section' || $action === 'delete_section') && $method ==
                 if (!$found) {
                     throw new RuntimeException('Підрозділ не знайдено.');
                 }
+                if (!empty($store['pages'][$page]['section_order']) && is_array($store['pages'][$page]['section_order'])) {
+                    $so = array_values(array_filter($store['pages'][$page]['section_order'], function ($sid) use ($sectionId) {
+                        return $sid !== $sectionId;
+                    }));
+                    if ($position === 'top') {
+                        array_unshift($so, $sectionId);
+                    } else {
+                        $so[] = $sectionId;
+                    }
+                    $store['pages'][$page]['section_order'] = $so;
+                }
             } else {
                 $newList = [];
                 foreach ($store['pages'][$page]['custom_sections'] as $cs) {
@@ -945,8 +965,55 @@ if (($action === 'update_section' || $action === 'delete_section') && $method ==
                     }
                 }
                 $store['pages'][$page]['custom_sections'] = $newList;
+                if (!empty($store['pages'][$page]['section_order']) && is_array($store['pages'][$page]['section_order'])) {
+                    $store['pages'][$page]['section_order'] = array_values(array_filter(
+                        $store['pages'][$page]['section_order'],
+                        function ($sid) use ($sectionId) {
+                            return $sid !== $sectionId;
+                        }
+                    ));
+                }
             }
 
+            $store['pages'][$page]['updated_at'] = date('c');
+            vsp_docs_touch_recent($store, $page);
+            vsp_docs_write_store($store);
+            return vsp_docs_get_merged_page($page, $store);
+        });
+
+        vsp_json_response(['ok' => true, 'data' => $result]);
+    } catch (Throwable $e) {
+        vsp_json_response(['ok' => false, 'error' => $e->getMessage()], 400);
+    }
+}
+
+// 13. Зміна порядку розділів на сторінці (включно з переміщенням створених підрозділів між існуючими)
+if ($action === 'reorder_sections' && $method === 'POST') {
+    $input = vsp_docs_read_input();
+    $page = vsp_docs_validate_page($input['page'] ?? '');
+    $order = isset($input['order']) && is_array($input['order']) ? $input['order'] : [];
+
+    if ($page === null || count($order) === 0) {
+        vsp_json_response(['ok' => false, 'error' => 'Некоректні параметри порядку розділів.'], 400);
+    }
+
+    $cleanOrder = [];
+    foreach ($order as $sid) {
+        $sid = trim((string)$sid);
+        if (preg_match('/^(?:sec_\d+|csec_[a-zA-Z0-9_]+)$/', $sid) && !in_array($sid, $cleanOrder, true)) {
+            $cleanOrder[] = $sid;
+        }
+    }
+
+    if (count($cleanOrder) === 0) {
+        vsp_json_response(['ok' => false, 'error' => 'Не вказано жодного коректного розділу.'], 400);
+    }
+
+    try {
+        $result = vsp_docs_with_lock(function () use ($page, $cleanOrder) {
+            $store = vsp_docs_read_store();
+            vsp_docs_ensure_page_entry($store, $page);
+            $store['pages'][$page]['section_order'] = $cleanOrder;
             $store['pages'][$page]['updated_at'] = date('c');
             vsp_docs_touch_recent($store, $page);
             vsp_docs_write_store($store);

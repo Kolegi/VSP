@@ -123,7 +123,11 @@ if (!empty($pageCfg['custom_sections']) && is_array($pageCfg['custom_sections'])
     }
 }
 
-if (empty($publicSections) && empty($publicCustom)) {
+$sectionOrder = isset($pageCfg['section_order']) && is_array($pageCfg['section_order'])
+    ? array_values($pageCfg['section_order'])
+    : [];
+
+if (empty($publicSections) && empty($publicCustom) && empty($sectionOrder)) {
     echo json_encode(['ok' => true, 'modified' => false], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
@@ -131,6 +135,7 @@ if (empty($publicSections) && empty($publicCustom)) {
 echo json_encode([
     'ok' => true,
     'modified' => true,
+    'section_order' => $sectionOrder,
     'sections' => $publicSections,
     'custom_sections' => $publicCustom,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
