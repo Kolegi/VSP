@@ -33,10 +33,17 @@ function clear(cb) {
     cb();
     return;
   }
-  const keepTopLevel = new Set(["data", "image", "admin"]);
+  const keepTopLevel = new Set(["data", "image", "admin", "documents"]);
   for (const entry of fs.readdirSync(buildDir)) {
     if (keepTopLevel.has(entry)) continue;
     fs.rmSync(path.join(buildDir, entry), { recursive: true, force: true });
+  }
+  const docsDir = path.join(buildDir, "documents");
+  if (fs.existsSync(docsDir)) {
+    for (const entry of fs.readdirSync(docsDir)) {
+      if (entry === "uploads") continue;
+      fs.rmSync(path.join(docsDir, entry), { recursive: true, force: true });
+    }
   }
   cb();
 }

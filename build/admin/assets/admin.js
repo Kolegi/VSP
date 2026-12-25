@@ -250,7 +250,7 @@
 
   function switchTab(tabName) {
     state.activeTab = tabName;
-    ["news", "guide", "settings"].forEach((t) => {
+    ["news", "docs", "guide", "settings"].forEach((t) => {
       const panel = $(`tab-panel-${t}`);
       if (panel) panel.classList.toggle("hidden", t !== tabName);
     });
@@ -270,10 +270,22 @@
       btn.classList.toggle("text-ink-500", !active);
     });
 
+    if (tabName === "docs" && window.VSP_DOCS && typeof window.VSP_DOCS.onTabOpen === "function") {
+      window.VSP_DOCS.onTabOpen();
+    }
+
     if (tabName === "settings" && state.systemInfoDirty) {
       loadSystemInfo();
     }
   }
+
+  window.VSP_ADMIN_BRIDGE = {
+    getCsrf: () => state.csrf,
+    setCsrf: (c) => {
+      if (c) state.csrf = c;
+    },
+    showToast: (msg, type) => showToast(msg, type),
+  };
 
   async function loadSystemInfo() {
     $("sys-size").textContent = "Підрахунок...";

@@ -22,3 +22,11 @@ if (!document.querySelector('script[src*="winter-decor.js"]')) {
   winterScript.defer = true;
   document.head.appendChild(winterScript);
 }
+
+// Динамічна синхронізація документів сторінок із панелі адміністратора
+if (!document.querySelector('script[src*="docs-sync.js"]')) {
+  const docsScript = document.createElement("script");
+  docsScript.src = "/js/docs-sync.js";
+  docsScript.defer = true;
+  document.head.appendChild(docsScript);
+}

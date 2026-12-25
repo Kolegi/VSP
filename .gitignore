@@ -5,6 +5,7 @@ src/admin/config.php
 build/admin/config.php
 build/data/
 build/image/news/
+build/documents/uploads/
 
 # Локальні тестові файли
 php-local.ini

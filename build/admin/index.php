@@ -112,7 +112,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         <div class="flex items-center gap-3 min-w-0">
           <img src="/image/svg/logo.svg" alt="Лого" class="w-9 h-9 object-contain shrink-0" onerror="this.style.display='none'" />
           <div class="min-w-0">
-            <div class="text-sm sm:text-base font-bold text-ink-900 truncate">Панель новин</div>
+            <div class="text-sm sm:text-base font-bold text-ink-900 truncate">Панель керування</div>
             <div class="text-xs text-ink-400 hidden sm:block truncate">ВСП НФК ЗВО ПДУ</div>
           </div>
         </div>
@@ -121,6 +121,9 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         <nav class="hidden md:flex items-center gap-1 bg-surface-100 p-1 rounded-xl">
           <button type="button" data-tab="news" class="nav-tab px-4 py-1.5 rounded-lg text-sm font-medium transition bg-white text-ink-900 shadow-sm">
             Новини <span id="tab-news-count" class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-brand-50 text-brand-700">0</span>
+          </button>
+          <button type="button" data-tab="docs" class="nav-tab px-4 py-1.5 rounded-lg text-sm font-medium text-ink-500 hover:text-ink-900 transition">
+            Документи <span id="tab-docs-count" class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-surface-200 text-ink-600 hidden">0</span>
           </button>
           <button type="button" data-tab="guide" class="nav-tab px-4 py-1.5 rounded-lg text-sm font-medium text-ink-500 hover:text-ink-900 transition">
             Інструкція
@@ -132,17 +135,6 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
         <!-- Дії -->
         <div class="flex items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            id="btn-new-news"
-            class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 sm:px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 transition shadow-sm"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4" />
-            </svg>
-            <span>Додати новину</span>
-          </button>
-
           <a
             href="/news.html"
             target="_blank"
@@ -170,6 +162,9 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
       <div class="md:hidden border-t border-surface-200 px-4 py-2 flex items-center gap-2 overflow-x-auto bg-white">
         <button type="button" data-tab="news" class="nav-tab-mobile px-3.5 py-1.5 rounded-lg text-xs font-medium bg-brand-50 text-brand-700">
           Новини
+        </button>
+        <button type="button" data-tab="docs" class="nav-tab-mobile px-3.5 py-1.5 rounded-lg text-xs font-medium text-ink-500">
+          Документи
         </button>
         <button type="button" data-tab="guide" class="nav-tab-mobile px-3.5 py-1.5 rounded-lg text-xs font-medium text-ink-500">
           Інструкція
@@ -223,10 +218,23 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
             />
           </div>
 
-          <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-surface-200 self-start sm:self-auto">
-            <button type="button" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-ink-900 text-white">Усі</button>
-            <button type="button" data-filter="published" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-ink-500 hover:text-ink-900">Опубліковані</button>
-            <button type="button" data-filter="draft" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-ink-500 hover:text-ink-900">Чернетки</button>
+          <div class="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
+            <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-surface-200">
+              <button type="button" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-ink-900 text-white">Усі</button>
+              <button type="button" data-filter="published" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-ink-500 hover:text-ink-900">Опубліковані</button>
+              <button type="button" data-filter="draft" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-ink-500 hover:text-ink-900">Чернетки</button>
+            </div>
+
+            <button
+              type="button"
+              id="btn-new-news"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 transition shadow-sm"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Додати новину</span>
+            </button>
           </div>
         </div>
 
@@ -251,6 +259,111 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
           >
             + Додати першу новину
           </button>
+        </div>
+      </section>
+
+      <!-- ============ ВКЛАДКА 1.5: ДОКУМЕНТИ СТОРІНОК ============ -->
+      <section id="tab-panel-docs" class="hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+          <!-- Ліва колонка: вибір сторінки -->
+          <aside class="lg:col-span-4 rounded-2xl bg-white border border-surface-200 overflow-hidden">
+            <div class="p-4 border-b border-surface-200 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-sm font-bold text-ink-900">Сторінки сайту</h2>
+                <span id="docs-total-pages" class="text-xs text-ink-400">0 стор.</span>
+              </div>
+              <div class="relative">
+                <svg class="w-4 h-4 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input
+                  type="text"
+                  id="docs-page-search"
+                  placeholder="Пошук за назвою або URL..."
+                  class="w-full rounded-xl border border-surface-200 bg-surface-50 pl-9 pr-3 py-2 text-sm focus:bg-white focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
+                />
+              </div>
+            </div>
+
+            <!-- Нещодавно редаговані -->
+            <div id="docs-recent-wrap" class="hidden p-3 border-b border-surface-200 bg-brand-50/40">
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-brand-700 mb-2 px-1">Нещодавно редаговані</div>
+              <div id="docs-recent-list" class="space-y-1"></div>
+            </div>
+
+            <!-- Список усіх сторінок -->
+            <div id="docs-pages-list" class="max-h-[65vh] overflow-y-auto divide-y divide-surface-100 p-2 space-y-0.5">
+              <div class="p-6 text-center text-sm text-ink-400">Завантаження списку сторінок...</div>
+            </div>
+          </aside>
+
+          <!-- Права колонка: редактор документів обраної сторінки -->
+          <div class="lg:col-span-8 space-y-4">
+            <!-- Порожній стан до вибору сторінки -->
+            <div id="docs-empty-selection" class="rounded-2xl bg-white border border-surface-200 p-10 text-center">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mb-4">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              </div>
+              <h3 class="text-lg font-semibold text-ink-900">Оберіть сторінку ліворуч</h3>
+              <p class="text-sm text-ink-400 max-w-md mx-auto mt-1.5">
+                Ви можете додати один або одразу кілька файлів, замінити старий документ, змінити порядок або створити новий підрозділ на будь-якій сторінці сайту.
+              </p>
+            </div>
+
+            <!-- Робоча область обраної сторінки -->
+            <div id="docs-workspace" class="hidden space-y-4">
+              <!-- Шапка сторінки -->
+              <div class="rounded-2xl bg-white border border-surface-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h2 id="docs-page-title" class="text-lg font-bold text-ink-900 truncate">—</h2>
+                    <span id="docs-page-style-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-surface-100 text-ink-500"></span>
+                  </div>
+                  <div class="flex items-center gap-3 mt-1 text-xs text-ink-400 flex-wrap">
+                    <span id="docs-page-file" class="font-mono"></span>
+                    <a id="docs-page-open-link" href="#" target="_blank" class="text-brand-600 hover:underline font-medium">
+                      Відкрити сторінку на сайті ↗
+                    </a>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                  <button
+                    type="button"
+                    id="btn-docs-new-section"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100 transition"
+                  >
+                    <span>+ Новий підрозділ</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-docs-toggle-archive"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-surface-200 bg-white px-3.5 py-2 text-xs font-medium text-ink-700 hover:bg-surface-100 transition"
+                  >
+                    <span>Архів / Приховані</span>
+                    <span id="docs-archive-badge" class="px-1.5 py-0.5 rounded-full text-[11px] bg-surface-200 text-ink-700">0</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Панель архіву та прихованих документів -->
+              <div id="docs-archive-panel" class="hidden rounded-2xl bg-amber-50/70 border border-amber-200 p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-ink-900">Приховані документи та архів замін</h3>
+                    <p class="text-xs text-ink-500">Усі приховані пункти та замінені/видалені завантажені файли можна повернути на сторінку в 1 клік.</p>
+                  </div>
+                  <button type="button" id="btn-docs-close-archive" class="text-xs text-ink-500 hover:text-ink-900 px-2 py-1">Закрити ✕</button>
+                </div>
+                <div id="docs-archive-content" class="space-y-3"></div>
+              </div>
+
+              <!-- Секції документів -->
+              <div id="docs-sections-container" class="space-y-4"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -635,6 +748,189 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     </div>
   </div>
 
+  <!-- ==================== МОДАЛКИ КЕРУВАННЯ ДОКУМЕНТАМИ ==================== -->
+
+  <!-- Модалка пакетного/одиночного завантаження файлів -->
+  <div id="docs-upload-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl rounded-2xl bg-white shadow-xl border border-surface-200 overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-surface-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-ink-900">Завантажити документ(и)</h3>
+          <p id="docs-upload-target-label" class="text-xs text-ink-400 mt-0.5"></p>
+        </div>
+        <button type="button" data-close-modal="docs-upload-modal" class="p-1.5 rounded-lg text-ink-400 hover:bg-surface-100 hover:text-ink-900">✕</button>
+      </div>
+      <form id="docs-upload-form" class="p-6 space-y-4">
+        <div
+          id="docs-upload-dropzone"
+          class="rounded-xl border-2 border-dashed border-gray-300 bg-surface-50 hover:border-brand-500 hover:bg-brand-50/40 transition p-6 text-center cursor-pointer"
+        >
+          <input type="file" id="docs-upload-input" multiple class="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf,.txt,.odt,.ods,.odp,.zip,.rar,.7z,.jpg,.jpeg,.png,.webp" />
+          <p class="text-sm font-medium text-ink-900">Перетягніть сюди 1 або кілька файлів, або натисніть для вибору</p>
+          <p id="docs-upload-hint" class="text-xs text-ink-400 mt-1">PDF, Word, Excel, PowerPoint, ZIP, JPG, PNG</p>
+        </div>
+
+        <div id="docs-upload-queue" class="space-y-2 max-h-64 overflow-y-auto"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label for="docs-upload-position" class="block text-xs font-semibold text-ink-700 mb-1">Куди додати у списку</label>
+            <select id="docs-upload-position" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
+              <option value="top">Зверху (новіші першими)</option>
+              <option value="bottom">У кінець списку</option>
+            </select>
+          </div>
+          <div>
+            <label for="docs-upload-icon" class="block text-xs font-semibold text-ink-700 mb-1">Іконка картки</label>
+            <select id="docs-upload-icon" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
+              <option value="file">Документ (стандартна)</option>
+              <option value="web">Веб-посилання (глобус)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="docs-upload-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-700"></div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-surface-200">
+          <button type="button" data-close-modal="docs-upload-modal" class="rounded-xl border border-surface-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-100">Скасувати</button>
+          <button type="submit" id="docs-upload-submit" class="rounded-xl bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">Завантажити</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модалка додавання посилання (Google Диск / зовнішній ресурс) -->
+  <div id="docs-link-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white shadow-xl border border-surface-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-surface-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-ink-900">Додати посилання</h3>
+          <p id="docs-link-target-label" class="text-xs text-ink-400 mt-0.5"></p>
+        </div>
+        <button type="button" data-close-modal="docs-link-modal" class="p-1.5 rounded-lg text-ink-400 hover:bg-surface-100">✕</button>
+      </div>
+      <form id="docs-link-form" class="p-6 space-y-4">
+        <div>
+          <label for="docs-link-title" class="block text-xs font-semibold text-ink-700 mb-1">Назва на сторінці</label>
+          <input type="text" id="docs-link-title" required placeholder="Напр.: Колективний договір на 2026-2030 рр." class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="docs-link-url" class="block text-xs font-semibold text-ink-700 mb-1">Посилання (URL)</label>
+          <input type="text" id="docs-link-url" required placeholder="https://drive.google.com/..." class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="docs-link-position" class="block text-xs font-semibold text-ink-700 mb-1">Позиція</label>
+            <select id="docs-link-position" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
+              <option value="top">Зверху списку</option>
+              <option value="bottom">У кінець списку</option>
+            </select>
+          </div>
+          <div>
+            <label for="docs-link-icon" class="block text-xs font-semibold text-ink-700 mb-1">Іконка картки</label>
+            <select id="docs-link-icon" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
+              <option value="web">Веб-посилання (глобус)</option>
+              <option value="file">Документ</option>
+            </select>
+          </div>
+        </div>
+        <div id="docs-link-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-700"></div>
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-surface-200">
+          <button type="button" data-close-modal="docs-link-modal" class="rounded-xl border border-surface-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-100">Скасувати</button>
+          <button type="submit" id="docs-link-submit" class="rounded-xl bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">Додати</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модалка редагування назви / посилання -->
+  <div id="docs-edit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white shadow-xl border border-surface-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-surface-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-ink-900">Редагувати документ</h3>
+        <button type="button" data-close-modal="docs-edit-modal" class="p-1.5 rounded-lg text-ink-400 hover:bg-surface-100">✕</button>
+      </div>
+      <form id="docs-edit-form" class="p-6 space-y-4">
+        <div>
+          <label for="docs-edit-title" class="block text-xs font-semibold text-ink-700 mb-1">Назва на сторінці</label>
+          <input type="text" id="docs-edit-title" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
+        </div>
+        <div id="docs-edit-url-wrap">
+          <label for="docs-edit-url" class="block text-xs font-semibold text-ink-700 mb-1">Посилання (URL)</label>
+          <input type="text" id="docs-edit-url" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="docs-edit-icon" class="block text-xs font-semibold text-ink-700 mb-1">Іконка картки</label>
+          <select id="docs-edit-icon" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
+            <option value="file">Документ</option>
+            <option value="web">Веб-посилання</option>
+          </select>
+        </div>
+        <div id="docs-edit-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-700"></div>
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-surface-200">
+          <button type="button" data-close-modal="docs-edit-modal" class="rounded-xl border border-surface-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-100">Скасувати</button>
+          <button type="submit" id="docs-edit-submit" class="rounded-xl bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">Зберегти</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модалка заміни файлу -->
+  <div id="docs-replace-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white shadow-xl border border-surface-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-surface-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-ink-900">Замінити файл документа</h3>
+        <button type="button" data-close-modal="docs-replace-modal" class="p-1.5 rounded-lg text-ink-400 hover:bg-surface-100">✕</button>
+      </div>
+      <form id="docs-replace-form" class="p-6 space-y-4">
+        <div class="rounded-xl bg-brand-50 border border-brand-100 p-3 text-xs text-brand-800">
+          Безпечний режим: попередній файл не видаляється назавжди — оригінал на хостингу залишається недоторканим, а попередні завантаження переміщуються в «Архів».
+        </div>
+        <div>
+          <label for="docs-replace-file" class="block text-xs font-semibold text-ink-700 mb-1">Новий файл</label>
+          <input type="file" id="docs-replace-file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf,.txt,.odt,.ods,.odp,.zip,.rar,.7z,.jpg,.jpeg,.png,.webp" class="w-full text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-brand-50 file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100" />
+        </div>
+        <div>
+          <label for="docs-replace-title" class="block text-xs font-semibold text-ink-700 mb-1">Назва на сторінці (залиште або оновіть)</label>
+          <input type="text" id="docs-replace-title" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
+        </div>
+        <div id="docs-replace-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-700"></div>
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-surface-200">
+          <button type="button" data-close-modal="docs-replace-modal" class="rounded-xl border border-surface-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-100">Скасувати</button>
+          <button type="submit" id="docs-replace-submit" class="rounded-xl bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">Замінити файл</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модалка створення / редагування підрозділу -->
+  <div id="docs-section-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white shadow-xl border border-surface-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-surface-200 flex items-center justify-between">
+        <h3 id="docs-section-modal-title" class="text-base font-bold text-ink-900">Новий підрозділ</h3>
+        <button type="button" data-close-modal="docs-section-modal" class="p-1.5 rounded-lg text-ink-400 hover:bg-surface-100">✕</button>
+      </div>
+      <form id="docs-section-form" class="p-6 space-y-4">
+        <div>
+          <label for="docs-section-title" class="block text-xs font-semibold text-ink-700 mb-1">Заголовок підрозділу</label>
+          <input type="text" id="docs-section-title" required placeholder="Напр.: Документація 2026–2027 н.р." class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="docs-section-position" class="block text-xs font-semibold text-ink-700 mb-1">Розташування на сторінці</label>
+          <select id="docs-section-position" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
+            <option value="top">Зверху (перед існуючими розділами)</option>
+            <option value="bottom">Знизу (після існуючих розділів / перед футером)</option>
+          </select>
+        </div>
+        <div id="docs-section-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-700"></div>
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-surface-200">
+          <button type="button" data-close-modal="docs-section-modal" class="rounded-xl border border-surface-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-100">Скасувати</button>
+          <button type="submit" id="docs-section-submit" class="rounded-xl bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">Зберегти</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== СПОВІЩЕННЯ (TOAST) ==================== -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)]"></div>
 
@@ -647,6 +943,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     };
   </script>
   <script src="./assets/rich-editor.js?v=1"></script>
-  <script src="./assets/admin.js?v=10"></script>
+  <script src="./assets/admin.js?v=11"></script>
+  <script src="./assets/admin-docs.js?v=1"></script>
 </body>
 </html>

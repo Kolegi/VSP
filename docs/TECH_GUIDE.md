@@ -147,3 +147,15 @@ php -c php-local.ini tests/run-all.php
 node ./node_modules/gulp/bin/gulp.js build
 ```
 та відправте оновлення в Git (`git push`) і в cPanel (`Update from Remote` → `Deploy HEAD Commit`).
+
+---
+
+## 9. Керування документами сторінок (вкладка «Документи»)
+
+Система дозволяє додавати, замінювати, перейменовувати, переставляти й приховувати документи на будь-якій HTML-сторінці сайту без редагування самих HTML-файлів (щоб деплой через `.cpanel.yml` ніколи не перезатирав правки адміністратора):
+
+- **PHP-ядро:** `src/includes/docs-helpers.php` (сканування HTML-секцій через `DOMDocument`/`DOMXPath`, атомарний запис `data/documents.json` з `flock` і ротацією бекапів у `data/backups/`, білий список розширень і перевірка MIME/заголовків файлів, приватний архів `data/docs-archive/`).
+- **Адмін-API:** `src/admin/docs-api.php` (захищене сесією та CSRF; дії `pages`, `page`, `upload`, `add_link`, `update_item`, `replace_file`, `hide_item`, `restore_html_item`, `reset_html_item`, `restore_archive`, `purge_archive`, `reorder`, `create_section`, `update_section`, `delete_section`).
+- **Публічний API і фронтенд:** `src/api/documents.php` (`no-cache`, повертає лише активні правки для запитаної сторінки) + `src/js/docs-sync.js` (автоматично підвантажується через `src/js/componets.js` на всіх сторінках сайту і рендерить картки/посилання/підрозділи 1-в-1 у рідному дизайні).
+- **Сховище файлів:** `/documents/uploads/<сторінка>/` (додано в `.gitignore` та захищено від видалення в `gulpfile.js` і від виконання PHP через `.htaccess`).
+- **Автотест:** `php -c php-local.ini tests/test-docs.php` (24 перевірки безпеки та повного життєвого циклу файлів).
