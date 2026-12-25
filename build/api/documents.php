@@ -119,6 +119,7 @@ if (!empty($pageCfg['custom_sections']) && is_array($pageCfg['custom_sections'])
             'title' => (string)($cs['title'] ?? 'Документація'),
             'position' => ((string)($cs['position'] ?? 'top') === 'bottom') ? 'bottom' : 'top',
             'heading_style' => ((string)($cs['heading_style'] ?? 'main') === 'sub') ? 'sub' : 'main',
+            'parent_group_id' => (string)($cs['parent_group_id'] ?? ''),
             'items' => $items,
         ];
     }
@@ -127,8 +128,11 @@ if (!empty($pageCfg['custom_sections']) && is_array($pageCfg['custom_sections'])
 $sectionOrder = isset($pageCfg['section_order']) && is_array($pageCfg['section_order'])
     ? array_values($pageCfg['section_order'])
     : [];
+$groupOrder = isset($pageCfg['group_order']) && is_array($pageCfg['group_order'])
+    ? array_values($pageCfg['group_order'])
+    : [];
 
-if (empty($publicSections) && empty($publicCustom) && empty($sectionOrder)) {
+if (empty($publicSections) && empty($publicCustom) && empty($sectionOrder) && empty($groupOrder)) {
     echo json_encode(['ok' => true, 'modified' => false], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
@@ -136,6 +140,7 @@ if (empty($publicSections) && empty($publicCustom) && empty($sectionOrder)) {
 echo json_encode([
     'ok' => true,
     'modified' => true,
+    'group_order' => $groupOrder,
     'section_order' => $sectionOrder,
     'sections' => $publicSections,
     'custom_sections' => $publicCustom,

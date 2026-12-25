@@ -842,13 +842,14 @@ if ($action === 'reorder' && $method === 'POST') {
     }
 }
 
-// 11. Створення нового розділу (main) або підрозділу (sub) на сторінці
+// 11. Створення нового розділу (main) або підрозділу (sub) всередині конкретного розділу
 if ($action === 'create_section' && $method === 'POST') {
     $input = vsp_docs_read_input();
     $page = vsp_docs_validate_page($input['page'] ?? '');
     $title = trim((string)($input['title'] ?? ''));
     $position = (string)($input['position'] ?? 'top') === 'bottom' ? 'bottom' : 'top';
     $headingStyle = (string)($input['heading_style'] ?? 'main') === 'sub' ? 'sub' : 'main';
+    $parentGroupId = trim((string)($input['parent_group_id'] ?? ''));
     $afterSectionId = trim((string)($input['after_section_id'] ?? ''));
 
     if ($page === null) {
@@ -859,11 +860,10 @@ if ($action === 'create_section' && $method === 'POST') {
     }
 
     try {
-        $result = vsp_docs_with_lock(function () use ($page, $title, $position, $headingStyle, $afterSectionId) {
+        $result = vsp_docs_with_lock(function () use ($page, $title, $position, $headingStyle, $parentGroupId, $afterSectionId) {
             $store = vsp_docs_read_store();
             vsp_docs_ensure_page_entry($store, $page);
 
-            // Отримуємо поточний порядок усіх розділів ДО вставки (щоб точно вставити після after_section_id)
             $mergedBefore = vsp_docs_get_merged_page($page, $store);
             $currentIds = [];
             if ($mergedBefore !== null && !empty($mergedBefore['sections'])) {
@@ -877,6 +877,7 @@ if ($action === 'create_section' && $method === 'POST') {
                 'title' => $title,
                 'position' => $position,
                 'heading_style' => $headingStyle,
+                'parent_group_id' => $headingStyle === 'sub' ? $parentGroupId : '',
                 'items' => [],
             ];
             if ($position === 'top') {
@@ -885,20 +886,36 @@ if ($action === 'create_section' && $method === 'POST') {
                 $store['pages'][$page]['custom_sections'][] = $newSec;
             }
 
-            if ($afterSectionId !== '' && in_array($afterSectionId, $currentIds, true)) {
-                $newOrder = [];
-                foreach ($currentIds as $cid) {
-                    $newOrder[] = $cid;
-                    if ($cid === $afterSectionId) {
-                        $newOrder[] = $newSec['id'];
+            if ($headingStyle === 'main') {
+                if (!empty($store['pages'][$page]['group_order']) && is_array($store['pages'][$page]['group_order'])) {
+                    if ($position === 'top') {
+                        array_unshift($store['pages'][$page]['group_order'], $newSec['id']);
+                    } else {
+                        $store['pages'][$page]['group_order'][] = $newSec['id'];
                     }
                 }
-                $store['pages'][$page]['section_order'] = $newOrder;
-            } elseif (!empty($store['pages'][$page]['section_order']) && is_array($store['pages'][$page]['section_order'])) {
-                if ($position === 'top') {
+            } else {
+                // Підрозділ всередині батьківського Розділу: ставимо одразу після after_section_id (або першим серед підрозділів цієї групи)
+                $insertAfter = $afterSectionId;
+                if ($insertAfter === '' && $parentGroupId !== '' && $mergedBefore !== null) {
+                    foreach ($mergedBefore['groups'] as $grp) {
+                        if ($grp['id'] === $parentGroupId && !empty($grp['direct_section_id'])) {
+                            $insertAfter = (string)$grp['direct_section_id'];
+                            break;
+                        }
+                    }
+                }
+                if ($insertAfter !== '' && in_array($insertAfter, $currentIds, true)) {
+                    $newOrder = [];
+                    foreach ($currentIds as $cid) {
+                        $newOrder[] = $cid;
+                        if ($cid === $insertAfter) {
+                            $newOrder[] = $newSec['id'];
+                        }
+                    }
+                    $store['pages'][$page]['section_order'] = $newOrder;
+                } elseif (!empty($store['pages'][$page]['section_order']) && is_array($store['pages'][$page]['section_order'])) {
                     array_unshift($store['pages'][$page]['section_order'], $newSec['id']);
-                } else {
-                    $store['pages'][$page]['section_order'][] = $newSec['id'];
                 }
             }
 
@@ -956,13 +973,18 @@ if (($action === 'update_section' || $action === 'delete_section') && $method ==
                 }
             } else {
                 $newList = [];
+                $removedIds = [$sectionId];
                 foreach ($store['pages'][$page]['custom_sections'] as $cs) {
-                    if (($cs['id'] ?? '') === $sectionId) {
+                    $isTarget = (($cs['id'] ?? '') === $sectionId) || (($cs['parent_group_id'] ?? '') === $sectionId);
+                    if ($isTarget) {
+                        if (!empty($cs['id'])) {
+                            $removedIds[] = (string)$cs['id'];
+                        }
                         if (!empty($cs['items']) && is_array($cs['items'])) {
                             foreach ($cs['items'] as $it) {
                                 vsp_docs_archive_entry($store, [
                                     'page' => $page,
-                                    'section_id' => $sectionId,
+                                    'section_id' => (string)($cs['id'] ?? $sectionId),
                                     'section_title' => (string)($cs['title'] ?? ''),
                                     'title' => (string)($it['title'] ?? ''),
                                     'kind' => (string)($it['kind'] ?? 'file'),
@@ -982,8 +1004,16 @@ if (($action === 'update_section' || $action === 'delete_section') && $method ==
                 if (!empty($store['pages'][$page]['section_order']) && is_array($store['pages'][$page]['section_order'])) {
                     $store['pages'][$page]['section_order'] = array_values(array_filter(
                         $store['pages'][$page]['section_order'],
-                        function ($sid) use ($sectionId) {
-                            return $sid !== $sectionId;
+                        function ($sid) use ($removedIds) {
+                            return !in_array($sid, $removedIds, true);
+                        }
+                    ));
+                }
+                if (!empty($store['pages'][$page]['group_order']) && is_array($store['pages'][$page]['group_order'])) {
+                    $store['pages'][$page]['group_order'] = array_values(array_filter(
+                        $store['pages'][$page]['group_order'],
+                        function ($gid) use ($removedIds) {
+                            return !in_array($gid, $removedIds, true);
                         }
                     ));
                 }
@@ -1028,6 +1058,45 @@ if ($action === 'reorder_sections' && $method === 'POST') {
             $store = vsp_docs_read_store();
             vsp_docs_ensure_page_entry($store, $page);
             $store['pages'][$page]['section_order'] = $cleanOrder;
+            $store['pages'][$page]['updated_at'] = date('c');
+            vsp_docs_touch_recent($store, $page);
+            vsp_docs_write_store($store);
+            return vsp_docs_get_merged_page($page, $store);
+        });
+
+        vsp_json_response(['ok' => true, 'data' => $result]);
+    } catch (Throwable $e) {
+        vsp_json_response(['ok' => false, 'error' => $e->getMessage()], 400);
+    }
+}
+
+// 14. Зміна порядку великих розділів (group_order)
+if ($action === 'reorder_groups' && $method === 'POST') {
+    $input = vsp_docs_read_input();
+    $page = vsp_docs_validate_page($input['page'] ?? '');
+    $order = isset($input['order']) && is_array($input['order']) ? $input['order'] : [];
+
+    if ($page === null || count($order) === 0) {
+        vsp_json_response(['ok' => false, 'error' => 'Некоректні параметри порядку розділів.'], 400);
+    }
+
+    $cleanOrder = [];
+    foreach ($order as $gid) {
+        $gid = trim((string)$gid);
+        if (preg_match('/^(?:grp_\d+|csec_[a-zA-Z0-9_]+)$/', $gid) && !in_array($gid, $cleanOrder, true)) {
+            $cleanOrder[] = $gid;
+        }
+    }
+
+    if (count($cleanOrder) === 0) {
+        vsp_json_response(['ok' => false, 'error' => 'Не вказано жодного коректного розділу.'], 400);
+    }
+
+    try {
+        $result = vsp_docs_with_lock(function () use ($page, $cleanOrder) {
+            $store = vsp_docs_read_store();
+            vsp_docs_ensure_page_entry($store, $page);
+            $store['pages'][$page]['group_order'] = $cleanOrder;
             $store['pages'][$page]['updated_at'] = date('c');
             vsp_docs_touch_recent($store, $page);
             vsp_docs_write_store($store);

@@ -345,20 +345,17 @@ t_ok($rAddLink['status'] === 200 && count($rAddLink['json']['data']['sections'][
 $rPubVak = t_http('GET', "$base/api/documents.php?page=vakansii.html");
 t_ok($rPubVak['status'] === 200 && !empty($rPubVak['json']['modified']) && count($rPubVak['json']['custom_sections'] ?? []) === 1, 'Публічний /api/documents.php?page=vakansii.html віддає власний підрозділ');
 
-// 12b. Створення підрозділу одразу після sec_0 (after_section_id + heading_style=sub) і перевірка ієрархії
+// 12b. Перевірка 2-рівневої ієрархії на Атестації викладачів (2 групи: Нормативно-правова база + Документація)
 $rAtest = t_http('GET', "$base/admin/docs-api.php?action=page&page=atestatsiia_vykladachiv_pidvyshchennia_kvalifikatsii.html", null, [], $cookies);
-$atestSecs = $rAtest['json']['data']['sections'] ?? [];
-$hasMainDoc = false;
-$hasSubAtest = false;
-foreach ($atestSecs as $as) {
-    if (($as['title'] ?? '') === 'Документація' && ($as['heading_style'] ?? '') === 'main') {
-        $hasMainDoc = true;
-    }
-    if (strpos((string)($as['title'] ?? ''), 'Атестація 2025-2026') !== false && ($as['heading_style'] ?? '') === 'sub') {
-        $hasSubAtest = true;
-    }
-}
-t_ok($hasMainDoc && $hasSubAtest, 'Автовизначення ієрархії на Атестації викладачів (Документація=main, Атестація 2025-2026=sub)');
+$atestGroups = $rAtest['json']['data']['groups'] ?? [];
+t_ok(
+    count($atestGroups) === 2
+    && strpos((string)($atestGroups[0]['title'] ?? ''), 'Нормативно-правова база') !== false
+    && count($atestGroups[0]['children'] ?? []) === 3
+    && ($atestGroups[1]['title'] ?? '') === 'Документація'
+    && count($atestGroups[1]['children'] ?? []) === 5,
+    '2-рівнева ієрархія на Атестації викладачів (grp_0=Нормативно-правова база [3], grp_1=Документація [5])'
+);
 
 $rPedCreate = t_http(
     'POST',
@@ -368,16 +365,22 @@ $rPedCreate = t_http(
         'page' => 'pedahohichna_rada_koledzhu.html',
         'title' => 'Витяги з протоколів за 2027 рік',
         'heading_style' => 'sub',
-        'after_section_id' => 'sec_0',
+        'parent_group_id' => 'grp_0',
     ]),
     ['Content-Type: application/json'],
     $cookies
 );
 $pedCsec = (string)($rPedCreate['json']['section_id'] ?? '');
-$pedSecs = $rPedCreate['json']['data']['sections'] ?? [];
-t_ok($rPedCreate['status'] === 200 && ($pedSecs[0]['id'] ?? '') === 'sec_0' && ($pedSecs[1]['id'] ?? '') === $pedCsec && ($pedSecs[1]['heading_style'] ?? '') === 'sub', 'Створення підрозділу (+ Підрозділ) вставляє його одразу після sec_0 із heading_style=sub');
+$pedGrp0Children = $rPedCreate['json']['data']['groups'][0]['children'] ?? [];
+t_ok(
+    $rPedCreate['status'] === 200
+    && ($pedGrp0Children[0]['id'] ?? '') === 'sec_0'
+    && ($pedGrp0Children[1]['id'] ?? '') === $pedCsec
+    && ($pedGrp0Children[1]['heading_style'] ?? '') === 'sub',
+    'Створення підрозділу (+ Підрозділ) всередині grp_0 вставляє його одразу після прямих файлів із heading_style=sub'
+);
 
-$pedIds = array_map(function ($s) { return $s['id']; }, $pedSecs);
+$pedIds = array_map(function ($s) { return $s['id']; }, $pedGrp0Children);
 $pedReordered = $pedIds;
 if (count($pedReordered) >= 3) {
     $tSwap = $pedReordered[1];
@@ -395,13 +398,28 @@ $rSecMove = t_http(
     ['Content-Type: application/json'],
     $cookies
 );
-$pedAfterIds = array_map(function ($s) { return $s['id']; }, $rSecMove['json']['data']['sections'] ?? []);
-t_ok($rSecMove['status'] === 200 && ($pedAfterIds[2] ?? '') === $pedCsec, 'Переміщення підрозділу стрілками вниз (reorder_sections)');
+$pedAfterIds = array_map(function ($s) { return $s['id']; }, $rSecMove['json']['data']['groups'][0]['children'] ?? []);
+t_ok($rSecMove['status'] === 200 && ($pedAfterIds[2] ?? '') === $pedCsec, 'Переміщення підрозділу всередині батьківського Розділу (reorder_sections)');
+
+// Тест переміщення великих розділів на Атестації викладачів (reorder_groups)
+$rGrpMove = t_http(
+    'POST',
+    "$base/admin/docs-api.php?action=reorder_groups",
+    json_encode([
+        'csrf' => $csrf,
+        'page' => 'atestatsiia_vykladachiv_pidvyshchennia_kvalifikatsii.html',
+        'order' => ['grp_1', 'grp_0'],
+    ]),
+    ['Content-Type: application/json'],
+    $cookies
+);
+$atestAfterGroups = $rGrpMove['json']['data']['groups'] ?? [];
+t_ok($rGrpMove['status'] === 200 && ($atestAfterGroups[0]['id'] ?? '') === 'grp_1' && ($atestAfterGroups[1]['id'] ?? '') === 'grp_0', 'Переміщення великих Розділів між собою (reorder_groups)');
 
 $rPubPed = t_http('GET', "$base/api/documents.php?page=pedahohichna_rada_koledzhu.html");
-t_ok($rPubPed['status'] === 200 && ($rPubPed['json']['section_order'][2] ?? '') === $pedCsec && ($rPubPed['json']['custom_sections'][0]['heading_style'] ?? '') === 'sub', 'Публічний API віддає section_order та heading_style=sub');
+t_ok($rPubPed['status'] === 200 && ($rPubPed['json']['section_order'][2] ?? '') === $pedCsec && ($rPubPed['json']['custom_sections'][0]['parent_group_id'] ?? '') === 'grp_0', 'Публічний API віддає section_order та parent_group_id');
 
-// Прибираємо тестовий розділ із pedahohichna_rada_koledzhu.html
+// Прибираємо тестовий підрозділ із pedahohichna_rada_koledzhu.html
 t_http('POST', "$base/admin/docs-api.php?action=delete_section", json_encode([
     'csrf' => $csrf,
     'page' => 'pedahohichna_rada_koledzhu.html',

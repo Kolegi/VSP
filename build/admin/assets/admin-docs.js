@@ -20,7 +20,8 @@
     replaceTarget: null, // { sectionId, item }
     sectionModalMode: "create", // 'create' | 'edit'
     sectionEditId: "",
-    sectionAfterId: "",
+    sectionHeadingStyle: "main", // 'main' | 'sub'
+    sectionParentGroupId: "",
   };
 
   function getCsrf() {
@@ -399,19 +400,100 @@
     content.innerHTML = html;
   }
 
+  function renderDocumentItemsHtml(sec) {
+    const items = Array.isArray(sec.items) ? sec.items : [];
+    if (items.length === 0) {
+      return `<div class="text-xs text-ink-400 py-4 text-center">Поки немає видимих документів. Перетягніть файли сюди або натисніть «+ Файл(и)».</div>`;
+    }
+    return items
+      .map((it, idx) => {
+        const isFirst = idx === 0;
+        const isLast = idx === items.length - 1;
+        const isAdmin = it.source === "admin";
+        const statusBadge = isAdmin
+          ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 font-medium">Додано</span>`
+          : it.modified
+          ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-medium">Оновлено</span>`
+          : "";
+        const iconSvg =
+          it.icon === "web"
+            ? `<svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9" /></svg>`
+            : `<svg class="w-4 h-4 text-brand-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>`;
+
+        const previewHref =
+          it.version && it.href && !/^https?:\/\//i.test(it.href)
+            ? it.href + (it.href.includes("?") ? "&" : "?") + "v=" + it.version
+            : it.href;
+
+        return `
+          <div class="group flex flex-col gap-2.5 px-3.5 py-3 rounded-xl border border-surface-200 bg-white hover:border-brand-200 transition">
+            <div class="flex items-start gap-2.5 w-full min-w-0">
+              <div class="flex flex-col gap-0.5 shrink-0 pt-0.5">
+                <button type="button" data-move-sec="${escapeHtml(sec.id)}" data-move-idx="${idx}" data-move-dir="-1"
+                  ${isFirst ? "disabled" : ""}
+                  class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Підняти вище">▲</button>
+                <button type="button" data-move-sec="${escapeHtml(sec.id)}" data-move-idx="${idx}" data-move-dir="1"
+                  ${isLast ? "disabled" : ""}
+                  class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Опустити нижче">▼</button>
+              </div>
+              <div class="pt-0.5">${iconSvg}</div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <a href="${escapeHtml(previewHref)}" target="_blank" rel="noopener noreferrer"
+                    class="text-sm font-medium text-ink-900 hover:text-brand-600 break-words leading-snug">
+                    ${escapeHtml(it.title || "(без назви)")}
+                  </a>
+                  ${statusBadge}
+                </div>
+                <div class="text-[11px] text-ink-400 mt-0.5 flex items-center gap-2 flex-wrap">
+                  <span class="break-all">${escapeHtml(it.original_name || it.href)}</span>
+                  ${it.size ? `<span class="shrink-0">· ${escapeHtml(formatBytes(it.size))}</span>` : ""}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap pl-8 pt-1.5 border-t border-surface-100">
+              <button type="button" data-edit-sec="${escapeHtml(sec.id)}" data-edit-key="${escapeHtml(it.key)}"
+                class="rounded-lg border border-surface-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 hover:bg-surface-100 transition">
+                Назва
+              </button>
+              <button type="button" data-replace-sec="${escapeHtml(sec.id)}" data-replace-key="${escapeHtml(it.key)}"
+                class="rounded-lg border border-brand-200 bg-brand-50/70 px-2.5 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-100 transition">
+                Замінити файл
+              </button>
+              ${
+                !isAdmin && it.modified
+                  ? `<button type="button" data-reset-sec="${escapeHtml(sec.id)}" data-reset-key="${escapeHtml(it.key)}"
+                      class="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 transition" title="Повернути оригінальну версію з HTML">
+                      Скинути
+                    </button>`
+                  : ""
+              }
+              <button type="button" data-hide-sec="${escapeHtml(sec.id)}" data-hide-key="${escapeHtml(it.key)}"
+                class="rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 transition"
+                title="${isAdmin ? "Перемістити в архів (можна відновити)" : "Приховати зі сторінки (можна відновити)"}">
+                ${isAdmin ? "В архів" : "Приховати"}
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
   function renderSections() {
     const container = $("docs-sections-container");
     const data = docsState.pageData;
     if (!container || !data) return;
 
-    const sections = Array.isArray(data.sections) ? data.sections : [];
+    const groups = Array.isArray(data.groups) ? data.groups : [];
 
-    if (sections.length === 0) {
+    if (groups.length === 0) {
       container.innerHTML = `
         <div class="rounded-2xl bg-white border border-dashed border-gray-300 p-8 text-center space-y-3">
           <h3 class="text-base font-semibold text-ink-900">На цій сторінці ще немає блоку документів</h3>
           <p class="text-sm text-ink-400 max-w-md mx-auto">
-            Ви можете одразу завантажити файли — система автоматично створить стандартний блок «Документація» у дизайні сайту, або створіть власний підрозділ із потрібним заголовком.
+            Ви можете одразу завантажити файли — система автоматично створить стандартний розділ «Документація» у дизайні сайту, або створіть власний розділ із потрібним заголовком.
           </p>
           <div class="flex items-center justify-center gap-2.5 flex-wrap pt-2">
             <button type="button" data-open-upload="__auto__" data-sec-title="Документація (авто)"
@@ -428,144 +510,154 @@
       return;
     }
 
-    container.innerHTML = sections
-      .map((sec, secIdx) => {
-        const isCustom = sec.source === "custom";
-        const isSub = sec.heading_style === "sub";
-        const isFirstSec = secIdx === 0;
-        const isLastSec = secIdx === sections.length - 1;
-        const canReorderSections = sections.length > 1;
-        const badgeText = isSub
-          ? (isCustom ? "Власний підрозділ" : "Підрозділ")
-          : isCustom
-          ? "Власний розділ"
-          : sec.style === "links"
-          ? "Текстові посилання"
-          : "Розділ";
+    const canReorderGroups = groups.length > 1;
 
-        const items = Array.isArray(sec.items) ? sec.items : [];
-        const itemsHtml =
-          items.length === 0
-            ? `<div class="text-xs text-ink-400 py-4 text-center">У цьому розділі поки немає видимих документів. Перетягніть файли сюди або натисніть «+ Файл(и)».</div>`
-            : items
-                .map((it, idx) => {
-                  const isFirst = idx === 0;
-                  const isLast = idx === items.length - 1;
-                  const isAdmin = it.source === "admin";
-                  const statusBadge = isAdmin
-                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 font-medium">Додано</span>`
-                    : it.modified
-                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-medium">Оновлено</span>`
-                    : "";
-                  const iconSvg =
-                    it.icon === "web"
-                      ? `<svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9" /></svg>`
-                      : `<svg class="w-4 h-4 text-brand-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>`;
+    container.innerHTML = groups
+      .map((grp, grpIdx) => {
+        const isCustomGrp = grp.source === "custom";
+        const isFirstGrp = grpIdx === 0;
+        const isLastGrp = grpIdx === groups.length - 1;
+        const children = Array.isArray(grp.children) ? grp.children : [];
+        const totalItems = children.reduce((acc, ch) => acc + ((ch.items && ch.items.length) || 0), 0);
+        const canReorderChildren = children.length > 1;
+        const directSecId = grp.direct_section_id || null;
 
-                  const previewHref =
-                    it.version && it.href && !/^https?:\/\//i.test(it.href)
-                      ? it.href + (it.href.includes("?") ? "&" : "?") + "v=" + it.version
-                      : it.href;
+        const childrenHtml = children
+          .map((child, chIdx) => {
+            const isDirectBlock = directSecId && child.id === directSecId;
+            const isFirstCh = chIdx === 0;
+            const isLastCh = chIdx === children.length - 1;
 
-                  return `
-                    <div class="group flex flex-col gap-2.5 px-3.5 py-3 rounded-xl border border-surface-200 bg-surface-50/50 hover:bg-white hover:border-brand-200 transition">
-                      <div class="flex items-start gap-2.5 w-full min-w-0">
-                        <div class="flex flex-col gap-0.5 shrink-0 pt-0.5">
-                          <button type="button" data-move-sec="${escapeHtml(sec.id)}" data-move-idx="${idx}" data-move-dir="-1"
-                            ${isFirst ? "disabled" : ""}
-                            class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Підняти вище">▲</button>
-                          <button type="button" data-move-sec="${escapeHtml(sec.id)}" data-move-idx="${idx}" data-move-dir="1"
-                            ${isLast ? "disabled" : ""}
-                            class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Опустити нижче">▼</button>
-                        </div>
-                        <div class="pt-0.5">${iconSvg}</div>
-                        <div class="flex-1 min-w-0">
-                          <div class="flex items-center gap-1.5 flex-wrap">
-                            <a href="${escapeHtml(previewHref)}" target="_blank" rel="noopener noreferrer"
-                              class="text-sm font-medium text-ink-900 hover:text-brand-600 break-words leading-snug">
-                              ${escapeHtml(it.title || "(без назви)")}
-                            </a>
-                            ${statusBadge}
+            // Прямі файли самого Розділу — відображаються напряму на спільній підложці (без зайвої вкладеної рамки)
+            if (isDirectBlock) {
+              return `
+                <div class="docs-section-card space-y-2 rounded-xl" data-drop-sec="${escapeHtml(child.id)}" data-drop-title="${escapeHtml(grp.title)}">
+                  ${
+                    canReorderChildren
+                      ? `<div class="flex items-center justify-between gap-2 px-1 pt-0.5">
+                          <span class="text-[11px] font-medium uppercase tracking-wide text-ink-400">Основні документи розділу (${(child.items || []).length})</span>
+                          <div class="flex items-center gap-1">
+                            <button type="button" data-move-child-grp="${escapeHtml(grp.id)}" data-move-child-idx="${chIdx}" data-move-child-dir="-1"
+                              ${isFirstCh ? "disabled" : ""}
+                              class="px-2 py-0.5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 disabled:opacity-30" title="Підняти блок вище">▲</button>
+                            <button type="button" data-move-child-grp="${escapeHtml(grp.id)}" data-move-child-idx="${chIdx}" data-move-child-dir="1"
+                              ${isLastCh ? "disabled" : ""}
+                              class="px-2 py-0.5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 disabled:opacity-30" title="Опустити блок нижче">▼</button>
                           </div>
-                          <div class="text-[11px] text-ink-400 mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span class="break-all">${escapeHtml(it.original_name || it.href)}</span>
-                            ${it.size ? `<span class="shrink-0">· ${escapeHtml(formatBytes(it.size))}</span>` : ""}
-                          </div>
-                        </div>
-                      </div>
+                        </div>`
+                      : ""
+                  }
+                  <div class="space-y-2">${renderDocumentItemsHtml(child)}</div>
+                </div>
+              `;
+            }
 
-                      <div class="flex items-center gap-1.5 flex-wrap pl-8 pt-1.5 border-t border-surface-100">
-                        <button type="button" data-edit-sec="${escapeHtml(sec.id)}" data-edit-key="${escapeHtml(it.key)}"
-                          class="rounded-lg border border-surface-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 hover:bg-surface-100 transition">
-                          Назва
-                        </button>
-                        <button type="button" data-replace-sec="${escapeHtml(sec.id)}" data-replace-key="${escapeHtml(it.key)}"
-                          class="rounded-lg border border-brand-200 bg-brand-50/70 px-2.5 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-100 transition">
-                          Замінити файл
-                        </button>
-                        ${
-                          !isAdmin && it.modified
-                            ? `<button type="button" data-reset-sec="${escapeHtml(sec.id)}" data-reset-key="${escapeHtml(it.key)}"
-                                class="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 transition" title="Повернути оригінальну версію з HTML">
-                                Скинути
-                              </button>`
-                            : ""
-                        }
-                        <button type="button" data-hide-sec="${escapeHtml(sec.id)}" data-hide-key="${escapeHtml(it.key)}"
-                          class="rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 transition"
-                          title="${isAdmin ? "Перемістити в архів (можна відновити)" : "Приховати зі сторінки (можна відновити)"}">
-                          ${isAdmin ? "В архів" : "Приховати"}
-                        </button>
-                      </div>
+            // Вкладений Підрозділ усередині спільної підложки Розділу (БЕЗ кнопки "+ Підрозділ"!)
+            const isCustomSub = child.source === "custom";
+            return `
+              <div class="rounded-xl border border-surface-200 border-l-4 border-l-brand-400 bg-surface-50/70 overflow-hidden docs-section-card" data-drop-sec="${escapeHtml(child.id)}" data-drop-title="${escapeHtml(child.title)}">
+                <div class="px-3.5 py-2.5 bg-surface-100/70 border-b border-surface-200 flex flex-col gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${
+                      canReorderChildren
+                        ? `<div class="flex flex-col gap-0.5 shrink-0">
+                            <button type="button" data-move-child-grp="${escapeHtml(grp.id)}" data-move-child-idx="${chIdx}" data-move-child-dir="-1"
+                              ${isFirstCh ? "disabled" : ""}
+                              class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Перемістити підрозділ вище">▲</button>
+                            <button type="button" data-move-child-grp="${escapeHtml(grp.id)}" data-move-child-idx="${chIdx}" data-move-child-dir="1"
+                              ${isLastCh ? "disabled" : ""}
+                              class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Перемістити підрозділ нижче">▼</button>
+                          </div>`
+                        : ""
+                    }
+                    <div class="flex items-center gap-2 flex-wrap min-w-0">
+                      <span class="text-brand-600 font-bold text-sm leading-none">↳</span>
+                      <h4 class="text-sm font-semibold text-ink-800 break-words">${escapeHtml(child.title)}</h4>
+                      <span class="text-[10px] px-2 py-0.5 rounded-full bg-white border border-surface-200 text-ink-500">${isCustomSub ? "Доданий підрозділ" : "Підрозділ"}</span>
+                      <span class="text-xs text-ink-400">(${(child.items || []).length})</span>
                     </div>
-                  `;
-                })
-                .join("");
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-wrap ${canReorderChildren ? "pl-8" : ""}">
+                    <button type="button" data-open-upload="${escapeHtml(child.id)}" data-sec-title="${escapeHtml(child.title)}"
+                      class="rounded-lg bg-brand-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-700 transition">
+                      + Файл(и)
+                    </button>
+                    <button type="button" data-open-link="${escapeHtml(child.id)}" data-sec-title="${escapeHtml(child.title)}"
+                      class="rounded-lg border border-surface-200 bg-white px-2.5 py-1 text-xs font-medium text-ink-700 hover:bg-surface-100 transition">
+                      + Посилання
+                    </button>
+                    ${
+                      isCustomSub
+                        ? `
+                          <button type="button" data-edit-custom-sec="${escapeHtml(child.id)}"
+                            class="rounded-lg border border-surface-200 bg-white px-2.5 py-1 text-xs font-medium text-ink-600 hover:bg-surface-100 transition">
+                            Перейменувати
+                          </button>
+                          <button type="button" data-delete-custom-sec="${escapeHtml(child.id)}"
+                            class="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 transition">
+                            Видалити
+                          </button>
+                        `
+                        : ""
+                    }
+                  </div>
+                </div>
+                <div class="p-3 space-y-2">${renderDocumentItemsHtml(child)}</div>
+              </div>
+            `;
+          })
+          .join("");
 
         return `
-          <div class="rounded-2xl bg-white border border-surface-200 overflow-hidden docs-section-card ${isSub ? "ml-4 sm:ml-8 border-l-4 border-l-brand-300" : ""}" data-drop-sec="${escapeHtml(sec.id)}" data-drop-title="${escapeHtml(sec.title)}">
-            <div class="px-4 sm:px-5 py-3.5 ${isSub ? "bg-surface-50/60" : "bg-surface-50"} border-b border-surface-200 flex flex-col gap-2.5">
-              <div class="flex items-center gap-2.5 flex-1 min-w-0">
+          <div class="rounded-2xl bg-white border border-surface-200 overflow-hidden shadow-sm">
+            <!-- Шапка великого Розділу -->
+            <div class="px-4 sm:px-5 py-4 bg-surface-50 border-b border-surface-200 flex flex-col gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
                 ${
-                  canReorderSections
+                  canReorderGroups
                     ? `<div class="flex flex-col gap-0.5 shrink-0">
-                        <button type="button" data-move-section-idx="${secIdx}" data-move-section-dir="-1"
-                          ${isFirstSec ? "disabled" : ""}
-                          class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Перемістити вище">▲</button>
-                        <button type="button" data-move-section-idx="${secIdx}" data-move-section-dir="1"
-                          ${isLastSec ? "disabled" : ""}
-                          class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Перемістити нижче">▼</button>
+                        <button type="button" data-move-group-idx="${grpIdx}" data-move-group-dir="-1"
+                          ${isFirstGrp ? "disabled" : ""}
+                          class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Перемістити весь розділ вище">▲</button>
+                        <button type="button" data-move-group-idx="${grpIdx}" data-move-group-dir="1"
+                          ${isLastGrp ? "disabled" : ""}
+                          class="w-6 h-5 rounded border border-surface-200 bg-white text-[10px] text-ink-500 hover:text-brand-600 hover:border-brand-300 disabled:opacity-30" title="Перемістити весь розділ нижче">▼</button>
                       </div>`
                     : ""
                 }
                 <div class="flex items-center gap-2 flex-wrap min-w-0">
-                  ${isSub ? `<span class="text-brand-600 font-bold text-sm leading-none" title="Підрозділ">↳</span>` : ""}
-                  <h3 class="${isSub ? "text-sm font-semibold text-ink-700" : "text-base font-bold text-ink-900"} break-words">${escapeHtml(sec.title)}</h3>
-                  <span class="text-[11px] px-2 py-0.5 rounded-full ${isSub ? "bg-brand-50 text-brand-700 border border-brand-100" : isCustom ? "bg-brand-50 text-brand-700" : "bg-surface-200/80 text-ink-600"}">${escapeHtml(badgeText)}</span>
-                  <span class="text-xs text-ink-400">(${items.length})</span>
+                  <h3 class="text-base font-bold text-ink-900 break-words leading-snug">${escapeHtml(grp.title)}</h3>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full ${isCustomGrp ? "bg-brand-50 text-brand-700" : "bg-surface-200/80 text-ink-600"}">${isCustomGrp ? "Власний розділ" : "Розділ сайту"}</span>
+                  <span class="text-xs text-ink-400">(${totalItems})</span>
                 </div>
               </div>
-              <div class="flex items-center gap-1.5 flex-wrap ${canReorderSections ? "pl-8" : ""}">
-                <button type="button" data-open-upload="${escapeHtml(sec.id)}" data-sec-title="${escapeHtml(sec.title)}"
-                  class="rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700 transition">
-                  + Файл(и)
-                </button>
-                <button type="button" data-open-link="${escapeHtml(sec.id)}" data-sec-title="${escapeHtml(sec.title)}"
-                  class="rounded-xl border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-ink-700 hover:bg-surface-100 transition">
-                  + Посилання
-                </button>
-                <button type="button" data-add-sub-after="${escapeHtml(sec.id)}" data-sec-title="${escapeHtml(sec.title)}"
-                  class="rounded-xl border border-brand-200 bg-brand-50/70 px-3 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-100 transition">
+              <div class="flex items-center gap-1.5 flex-wrap ${canReorderGroups ? "pl-8" : ""}">
+                ${
+                  directSecId
+                    ? `
+                      <button type="button" data-open-upload="${escapeHtml(directSecId)}" data-sec-title="${escapeHtml(grp.title)}"
+                        class="rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700 transition">
+                        + Файл(и)
+                      </button>
+                      <button type="button" data-open-link="${escapeHtml(directSecId)}" data-sec-title="${escapeHtml(grp.title)}"
+                        class="rounded-xl border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-ink-700 hover:bg-surface-100 transition">
+                        + Посилання
+                      </button>
+                    `
+                    : ""
+                }
+                <button type="button" data-add-sub-in-group="${escapeHtml(grp.id)}" data-grp-title="${escapeHtml(grp.title)}"
+                  class="rounded-xl border border-brand-200 bg-brand-50/80 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100 transition">
                   + Підрозділ
                 </button>
                 ${
-                  isCustom
+                  isCustomGrp
                     ? `
-                      <button type="button" data-edit-custom-sec="${escapeHtml(sec.id)}"
+                      <button type="button" data-edit-custom-sec="${escapeHtml(grp.id)}"
                         class="rounded-xl border border-surface-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-600 hover:bg-surface-100 transition">
-                        Налаштувати
+                        Перейменувати
                       </button>
-                      <button type="button" data-delete-custom-sec="${escapeHtml(sec.id)}"
+                      <button type="button" data-delete-custom-sec="${escapeHtml(grp.id)}"
                         class="rounded-xl border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 transition">
                         Видалити
                       </button>
@@ -574,7 +666,11 @@
                 }
               </div>
             </div>
-            <div class="p-4 space-y-2">${itemsHtml}</div>
+
+            <!-- Спільна підложка Розділу: його прямі файли + вкладені підрозділи -->
+            <div class="p-4 space-y-4">
+              ${childrenHtml}
+            </div>
           </div>
         `;
       })
@@ -701,30 +797,30 @@
         }
 
         if (e.target.closest("#btn-docs-empty-new-sec")) {
-          openSectionModal("create", null, "main", "");
+          openSectionModal("create", null, "main", "", "");
           return;
         }
 
-        const addSubBtn = e.target.closest("[data-add-sub-after]");
+        const addSubBtn = e.target.closest("[data-add-sub-in-group]");
         if (addSubBtn) {
-          openSectionModal("create", null, "sub", addSubBtn.dataset.addSubAfter, addSubBtn.dataset.secTitle);
+          openSectionModal("create", null, "sub", addSubBtn.dataset.addSubInGroup, addSubBtn.dataset.grpTitle);
           return;
         }
 
-        // Переміщення розділу вгору / вниз
-        const moveSecBtn = e.target.closest("[data-move-section-idx]");
-        if (moveSecBtn && !moveSecBtn.disabled) {
-          const secs = docsState.pageData && Array.isArray(docsState.pageData.sections) ? docsState.pageData.sections : [];
-          const idx = parseInt(moveSecBtn.dataset.moveSectionIdx, 10);
-          const dir = parseInt(moveSecBtn.dataset.moveSectionDir, 10);
+        // Переміщення великого Розділу вгору / вниз (group_order)
+        const moveGrpBtn = e.target.closest("[data-move-group-idx]");
+        if (moveGrpBtn && !moveGrpBtn.disabled) {
+          const grps = docsState.pageData && Array.isArray(docsState.pageData.groups) ? docsState.pageData.groups : [];
+          const idx = parseInt(moveGrpBtn.dataset.moveGroupIdx, 10);
+          const dir = parseInt(moveGrpBtn.dataset.moveGroupDir, 10);
           const newIdx = idx + dir;
-          if (newIdx < 0 || newIdx >= secs.length) return;
-          const ids = secs.map((s) => s.id);
+          if (newIdx < 0 || newIdx >= grps.length) return;
+          const ids = grps.map((g) => g.id);
           const tmp = ids[idx];
           ids[idx] = ids[newIdx];
           ids[newIdx] = tmp;
 
-          const res = await docsApi("reorder_sections", {
+          const res = await docsApi("reorder_groups", {
             method: "POST",
             json: { page: docsState.selectedPage, order: ids },
           });
@@ -733,6 +829,43 @@
             toast("Порядок розділів оновлено.");
           } else {
             toast(res.data.error || "Не вдалося змінити порядок розділів.", "error");
+          }
+          return;
+        }
+
+        // Переміщення підрозділу / блоку всередині батьківського Розділу (section_order)
+        const moveChildBtn = e.target.closest("[data-move-child-grp]");
+        if (moveChildBtn && !moveChildBtn.disabled) {
+          const grps = docsState.pageData && Array.isArray(docsState.pageData.groups) ? docsState.pageData.groups : [];
+          const grpId = moveChildBtn.dataset.moveChildGrp;
+          const idx = parseInt(moveChildBtn.dataset.moveChildIdx, 10);
+          const dir = parseInt(moveChildBtn.dataset.moveChildDir, 10);
+          const grp = grps.find((g) => g.id === grpId);
+          if (!grp || !Array.isArray(grp.children)) return;
+          const newIdx = idx + dir;
+          if (newIdx < 0 || newIdx >= grp.children.length) return;
+
+          // Міняємо місцями сусідів усередині цієї групи та формуємо повний плоский порядок section_order
+          const allOrder = [];
+          grps.forEach((g) => {
+            const chIds = (g.children || []).map((c) => c.id);
+            if (g.id === grpId) {
+              const tmp = chIds[idx];
+              chIds[idx] = chIds[newIdx];
+              chIds[newIdx] = tmp;
+            }
+            chIds.forEach((id) => allOrder.push(id));
+          });
+
+          const res = await docsApi("reorder_sections", {
+            method: "POST",
+            json: { page: docsState.selectedPage, order: allOrder },
+          });
+          if (res.ok) {
+            applyUpdatedPageData(res.data.data, false);
+            toast("Порядок підрозділів оновлено.");
+          } else {
+            toast(res.data.error || "Не вдалося змінити порядок підрозділів.", "error");
           }
           return;
         }
@@ -1169,7 +1302,7 @@
         btn.disabled = true;
 
         const isEdit = docsState.sectionModalMode === "edit";
-        const headingStyle = $("docs-section-style") ? $("docs-section-style").value : "main";
+        const headingStyle = docsState.sectionHeadingStyle || "main";
         const payload = {
           page: docsState.selectedPage,
           title: $("docs-section-title").value.trim(),
@@ -1177,11 +1310,10 @@
         };
         if (isEdit) {
           payload.section_id = docsState.sectionEditId;
+        } else if (headingStyle === "sub") {
+          payload.parent_group_id = docsState.sectionParentGroupId;
         } else {
           payload.position = $("docs-section-position").value;
-          if (docsState.sectionAfterId) {
-            payload.after_section_id = docsState.sectionAfterId;
-          }
         }
 
         const res = await docsApi(isEdit ? "update_section" : "create_section", {
@@ -1196,28 +1328,28 @@
         }
         closeModal("docs-section-modal");
         applyUpdatedPageData(res.data.data);
-        toast(isEdit ? "Зміни збережено." : (headingStyle === "sub" ? "Новий підрозділ створено." : "Новий розділ створено."));
+        toast(isEdit ? "Назву оновлено." : (headingStyle === "sub" ? "Новий підрозділ додано." : "Новий розділ створено."));
       });
     }
   }
 
-  function openSectionModal(mode, secObj, defaultStyle, afterSectionId, afterSectionTitle) {
+  function openSectionModal(mode, secObj, defaultStyle, parentGroupId, parentGroupTitle) {
     docsState.sectionModalMode = mode;
     docsState.sectionEditId = secObj ? secObj.id : "";
-    docsState.sectionAfterId = afterSectionId || "";
-
     const styleVal = secObj ? (secObj.heading_style || "main") : (defaultStyle || "main");
+    docsState.sectionHeadingStyle = styleVal;
+    docsState.sectionParentGroupId = parentGroupId || "";
     const isSub = styleVal === "sub";
 
     $("docs-section-modal-title").textContent =
       mode === "edit"
-        ? (isSub ? "Налаштування підрозділу" : "Налаштування розділу")
+        ? (isSub ? "Перейменувати підрозділ" : "Перейменувати розділ")
         : (isSub ? "Новий підрозділ" : "Новий розділ");
 
     const subEl = $("docs-section-modal-subtitle");
     if (subEl) {
-      if (mode === "create" && afterSectionTitle) {
-        subEl.textContent = `Буде додано після: «${afterSectionTitle}»`;
+      if (mode === "create" && isSub && parentGroupTitle) {
+        subEl.textContent = `Усередині розділу «${parentGroupTitle}»`;
         subEl.classList.remove("hidden");
       } else {
         subEl.textContent = "";
@@ -1226,15 +1358,11 @@
     }
 
     $("docs-section-title").value = secObj ? secObj.title : "";
-    if ($("docs-section-style")) {
-      $("docs-section-style").value = styleVal;
-    }
     $("docs-section-position").value = secObj ? (secObj.position || "top") : "top";
 
     const posWrap = $("docs-section-position-wrap");
     if (posWrap) {
-      // Якщо створюємо підрозділ після конкретного розділу або редагуємо — вибір top/bottom не потрібен (є стрілки ▲/▼)
-      posWrap.classList.toggle("hidden", mode === "edit" || !!afterSectionId);
+      posWrap.classList.toggle("hidden", mode === "edit" || isSub);
     }
 
     showBoxError("docs-section-error", "");

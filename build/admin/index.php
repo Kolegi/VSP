@@ -32,7 +32,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
   <meta name="robots" content="noindex, nofollow" />
   <title>Панель новин — <?php echo htmlspecialchars((string)$cfg['site_name'], ENT_QUOTES, 'UTF-8'); ?></title>
   <link rel="icon" type="image/png" sizes="32x32" href="/image/favicon/favicon-32x32.png" />
-  <link rel="stylesheet" href="./assets/admin.css?v=8" />
+  <link rel="stylesheet" href="./assets/admin.css?v=9" />
 </head>
 <body class="min-h-screen bg-surface-100 text-ink-900">
 
@@ -915,23 +915,16 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
       </div>
       <form id="docs-section-form" class="p-6 space-y-4">
         <div>
-          <label for="docs-section-title" class="block text-xs font-semibold text-ink-700 mb-1">Заголовок</label>
+          <label for="docs-section-title" class="block text-xs font-semibold text-ink-700 mb-1">Назва</label>
           <input type="text" id="docs-section-title" required placeholder="Напр.: Документація або Атестація 2026-2027 н.р." class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
         </div>
-        <div>
-          <label for="docs-section-style" class="block text-xs font-semibold text-ink-700 mb-1">Рівень заголовка на сайті</label>
-          <select id="docs-section-style" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
-            <option value="main">Великий розділ (як «Документація»)</option>
-            <option value="sub">Малий сірий підрозділ (як «Атестація 2025-2026 н.р.»)</option>
-          </select>
-        </div>
         <div id="docs-section-position-wrap">
-          <label for="docs-section-position" class="block text-xs font-semibold text-ink-700 mb-1">Початкове розташування</label>
+          <label for="docs-section-position" class="block text-xs font-semibold text-ink-700 mb-1">Початкове розташування на сторінці</label>
           <select id="docs-section-position" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
             <option value="top">Зверху сторінки</option>
             <option value="bottom">Знизу сторінки</option>
           </select>
-          <p class="text-[11px] text-ink-400 mt-1">Далі розділ чи підрозділ можна переміщати у будь-яке місце стрілками ▲ / ▼.</p>
+          <p class="text-[11px] text-ink-400 mt-1">Далі розділ можна вільно переміщати стрілками ▲ / ▼.</p>
         </div>
         <div id="docs-section-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-700"></div>
         <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-surface-200">
@@ -955,6 +948,6 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
   </script>
   <script src="./assets/rich-editor.js?v=1"></script>
   <script src="./assets/admin.js?v=11"></script>
-  <script src="./assets/admin-docs.js?v=5"></script>
+  <script src="./assets/admin-docs.js?v=6"></script>
 </body>
 </html>

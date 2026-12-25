@@ -290,19 +290,52 @@ function vsp_docs_prev_element($node)
 }
 
 /**
- * Визначає заголовок та візуальний рівень (main = великий розділ, sub = малий сірий підрозділ) секції документів.
+ * Знаходить найближчий батьківський блок .documets для контейнера (або null).
  */
-function vsp_docs_detect_section_meta($container, $index)
+function vsp_docs_find_documets_ancestor($node)
+{
+    $cur = $node ? $node->parentNode : null;
+    while ($cur instanceof DOMElement) {
+        if (vsp_docs_has_class($cur, 'documets')) {
+            return $cur;
+        }
+        $cur = $cur->parentNode;
+    }
+    return null;
+}
+
+/**
+ * Знаходить головний заголовок (h1/h2) всередині блоку .documets.
+ */
+function vsp_docs_extract_documets_title($docBlock, $xp, $groupIdx)
+{
+    if (!$docBlock instanceof DOMElement) {
+        return $groupIdx === 0 ? 'Документація' : ('Розділ ' . ($groupIdx + 1));
+    }
+    $hNodes = $xp->query('.//h1 | .//h2', $docBlock);
+    if ($hNodes && $hNodes->length > 0) {
+        $t = vsp_docs_clean_text($hNodes->item(0)->textContent);
+        if ($t !== '' && vsp_docs_strlen($t) <= 180) {
+            return $t;
+        }
+    }
+    return $groupIdx === 0 ? 'Документація' : ('Розділ ' . ($groupIdx + 1));
+}
+
+/**
+ * Визначає заголовок та візуальний рівень (main = прямі файли розділу, sub = підрозділ) секції документів.
+ */
+function vsp_docs_detect_section_meta($container, $index, $groupTitle)
 {
     $headingTags = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p'];
 
     $classify = function ($el) {
         $tag = strtolower($el->tagName);
         $cls = strtolower((string)$el->getAttribute('class'));
-        if ($tag === 'h5' || $tag === 'h6' || strpos($cls, 'text-xs') !== false || strpos($cls, 'text-grey-04') !== false) {
-            return 'sub';
+        if ($tag === 'h1' || $tag === 'h2' || strpos($cls, 'text-5xl') !== false) {
+            return 'main';
         }
-        return 'main';
+        return 'sub';
     };
 
     // 1. Попередній елемент-сусід контейнера
@@ -310,39 +343,45 @@ function vsp_docs_detect_section_meta($container, $index)
     if ($prev && in_array(strtolower($prev->tagName), $headingTags, true)) {
         $t = vsp_docs_clean_text($prev->textContent);
         if ($t !== '' && vsp_docs_strlen($t) <= 180) {
-            return ['title' => $t, 'heading_style' => $classify($prev)];
+            $lvl = $classify($prev);
+            return [
+                'title' => $t,
+                'heading_style' => $lvl,
+                'is_direct' => ($lvl === 'main'),
+            ];
         }
     }
 
-    // 2. Якщо попередній елемент — div із заголовком усередині
-    if ($prev && strtolower($prev->tagName) === 'div') {
+    // 2. Якщо попередній елемент — div із коротким заголовком (без посилань)
+    if ($prev && strtolower($prev->tagName) === 'div' && $prev->getElementsByTagName('a')->length === 0) {
         $t = vsp_docs_clean_text($prev->textContent);
-        if ($t !== '' && vsp_docs_strlen($t) <= 120 && $prev->getElementsByTagName('a')->length === 0) {
-            return ['title' => $t, 'heading_style' => 'sub'];
+        if ($t !== '' && vsp_docs_strlen($t) <= 120) {
+            return ['title' => $t, 'heading_style' => 'sub', 'is_direct' => false];
         }
     }
 
-    // 3. Якщо контейнер обгорнутий у батьківський div — дивимось його попереднього сусіда
+    // 3. Якщо контейнер обгорнутий у батьківський div — дивимось його попереднього сусіда (тільки якщо це заголовок)
     $parent = $container->parentNode;
     if ($parent instanceof DOMElement) {
         $pPrev = vsp_docs_prev_element($parent);
         if ($pPrev && in_array(strtolower($pPrev->tagName), $headingTags, true)) {
             $t = vsp_docs_clean_text($pPrev->textContent);
             if ($t !== '' && vsp_docs_strlen($t) <= 180) {
-                return ['title' => $t, 'heading_style' => $classify($pPrev)];
-            }
-        }
-        if ($pPrev && strtolower($pPrev->tagName) === 'div' && $pPrev->getElementsByTagName('a')->length === 0) {
-            $t = vsp_docs_clean_text($pPrev->textContent);
-            if ($t !== '' && vsp_docs_strlen($t) <= 120) {
-                return ['title' => $t, 'heading_style' => 'sub'];
+                $lvl = $classify($pPrev);
+                return [
+                    'title' => $t,
+                    'heading_style' => $lvl,
+                    'is_direct' => ($lvl === 'main'),
+                ];
             }
         }
     }
 
+    // Без власного підзаголовка — це прямі документи розділу (або окремий блок)
     return [
-        'title' => $index === 0 ? 'Документація' : ('Підрозділ ' . ($index + 1)),
+        'title' => $index === 0 ? $groupTitle : ('Блок документів ' . ($index + 1)),
         'heading_style' => $index === 0 ? 'main' : 'sub',
+        'is_direct' => ($index === 0),
     ];
 }
 
@@ -407,6 +446,8 @@ function vsp_docs_scan_page_html($page)
 
     // 1. Стандартні картки документів: контейнер із прямими дітьми <a class="...rounded-xl...bg-white-09...">
     $cardContainers = $xp->query('//*[./a[contains(@class,"rounded-xl") and contains(@class,"bg-white-09")]]');
+    $htmlGroups = [];
+    $groupMapByObjectHash = [];
     if ($cardContainers && $cardContainers->length > 0) {
         $pageStyle = 'cards';
         $secIdx = 0;
@@ -449,13 +490,32 @@ function vsp_docs_scan_page_html($page)
             }
 
             if (count($items) > 0) {
-                $meta = vsp_docs_detect_section_meta($container, $secIdx);
+                $docBlock = vsp_docs_find_documets_ancestor($container);
+                $gHash = $docBlock !== null ? spl_object_hash($docBlock) : '__no_documets__';
+                if (!isset($groupMapByObjectHash[$gHash])) {
+                    $gIdx = count($htmlGroups);
+                    $gId = 'grp_' . $gIdx;
+                    $gTitle = vsp_docs_extract_documets_title($docBlock, $xp, $gIdx);
+                    $groupMapByObjectHash[$gHash] = ['id' => $gId, 'title' => $gTitle, 'index' => $gIdx];
+                    $htmlGroups[] = [
+                        'id' => $gId,
+                        'source' => 'html',
+                        'index' => $gIdx,
+                        'title' => $gTitle,
+                        'style' => 'cards',
+                    ];
+                }
+                $gInfo = $groupMapByObjectHash[$gHash];
+                $meta = vsp_docs_detect_section_meta($container, $secIdx, $gInfo['title']);
                 $sections[] = [
                     'id' => 'sec_' . $secIdx,
                     'source' => 'html',
                     'index' => $secIdx,
+                    'group_id' => $gInfo['id'],
+                    'group_title' => $gInfo['title'],
                     'title' => $meta['title'],
                     'heading_style' => $meta['heading_style'],
+                    'is_direct' => !empty($meta['is_direct']),
                     'style' => 'cards',
                     'items' => $items,
                 ];
@@ -470,6 +530,13 @@ function vsp_docs_scan_page_html($page)
         if ($linkContainers && $linkContainers->length > 0) {
             $pageStyle = 'links';
             $secIdx = 0;
+            $htmlGroups[] = [
+                'id' => 'grp_0',
+                'source' => 'html',
+                'index' => 0,
+                'title' => 'Документи сторінки',
+                'style' => 'links',
+            ];
             foreach ($linkContainers as $container) {
                 $items = [];
                 $itemIdx = 0;
@@ -498,13 +565,16 @@ function vsp_docs_scan_page_html($page)
                 }
 
                 if (count($items) > 0) {
-                    $meta = vsp_docs_detect_section_meta($container, $secIdx);
+                    $meta = vsp_docs_detect_section_meta($container, $secIdx, 'Документи сторінки');
                     $sections[] = [
                         'id' => 'sec_' . $secIdx,
                         'source' => 'html',
                         'index' => $secIdx,
+                        'group_id' => 'grp_0',
+                        'group_title' => 'Документи сторінки',
                         'title' => $meta['title'],
                         'heading_style' => $meta['heading_style'],
+                        'is_direct' => ($secIdx === 0),
                         'style' => 'links',
                         'items' => $items,
                     ];
@@ -518,6 +588,7 @@ function vsp_docs_scan_page_html($page)
         'page' => $valid,
         'title' => $pageTitle,
         'style' => $pageStyle,
+        'groups' => $htmlGroups,
         'sections' => $sections,
     ];
 }
@@ -529,6 +600,9 @@ function vsp_docs_page_has_edits($pageCfg)
 {
     if (!is_array($pageCfg)) {
         return false;
+    }
+    if (!empty($pageCfg['group_order']) && is_array($pageCfg['group_order'])) {
+        return true;
     }
     if (!empty($pageCfg['section_order']) && is_array($pageCfg['section_order'])) {
         return true;
@@ -739,6 +813,9 @@ function vsp_docs_get_merged_page($page, $store)
         $mergedSections[] = [
             'id' => $secId,
             'source' => 'html',
+            'group_id' => (string)($sec['group_id'] ?? 'grp_0'),
+            'group_title' => (string)($sec['group_title'] ?? 'Документація'),
+            'is_direct' => !empty($sec['is_direct']),
             'title' => $sec['title'],
             'heading_style' => (string)($sec['heading_style'] ?? 'main'),
             'style' => $sec['style'],
@@ -777,12 +854,17 @@ function vsp_docs_get_merged_page($page, $store)
             }
         }
 
+        $hStyle = (string)($cs['heading_style'] ?? 'main') === 'sub' ? 'sub' : 'main';
+        $pGroupId = trim((string)($cs['parent_group_id'] ?? ''));
         $entry = [
             'id' => (string)$cs['id'],
             'source' => 'custom',
+            'group_id' => $hStyle === 'sub' && $pGroupId !== '' ? $pGroupId : (string)$cs['id'],
+            'parent_group_id' => $pGroupId,
+            'is_direct' => ($hStyle === 'main'),
             'title' => (string)($cs['title'] ?? 'Документація'),
             'position' => (string)($cs['position'] ?? 'top') === 'bottom' ? 'bottom' : 'top',
-            'heading_style' => (string)($cs['heading_style'] ?? 'main') === 'sub' ? 'sub' : 'main',
+            'heading_style' => $hStyle,
             'style' => 'cards',
             'items' => $csItems,
         ];
@@ -795,7 +877,7 @@ function vsp_docs_get_merged_page($page, $store)
 
     $defaultSections = array_merge($topCustom, $mergedSections, $bottomCustom);
 
-    // Застосовуємо збережений порядок розділів (section_order), якщо він заданий
+    // Застосовуємо збережений порядок секцій/підрозділів (section_order), якщо він заданий
     $sectionOrder = isset($pageCfg['section_order']) && is_array($pageCfg['section_order']) ? $pageCfg['section_order'] : [];
     if (count($sectionOrder) > 0) {
         $byId = [];
@@ -817,6 +899,99 @@ function vsp_docs_get_merged_page($page, $store)
         }
     } else {
         $allSections = $defaultSections;
+    }
+
+    // Будуємо чітку 2-рівневу ієрархію: groups (Великі розділи) -> children (прямі документи + підрозділи)
+    $groupsMap = [];
+    $defaultGroupIds = [];
+
+    // 1. Верхні власні великі розділи (position = top, heading_style = main)
+    foreach ($topCustom as $cs) {
+        if ($cs['heading_style'] === 'main') {
+            $groupsMap[$cs['id']] = [
+                'id' => $cs['id'],
+                'source' => 'custom',
+                'title' => $cs['title'],
+                'position' => $cs['position'],
+                'style' => 'cards',
+                'direct_section_id' => $cs['id'],
+                'children' => [],
+            ];
+            $defaultGroupIds[] = $cs['id'];
+        }
+    }
+
+    // 2. HTML-розділи (.documets блоки)
+    $htmlGroups = isset($scan['groups']) && is_array($scan['groups']) ? $scan['groups'] : [];
+    foreach ($htmlGroups as $hg) {
+        $groupsMap[$hg['id']] = [
+            'id' => $hg['id'],
+            'source' => 'html',
+            'title' => $hg['title'],
+            'style' => $hg['style'],
+            'direct_section_id' => null,
+            'children' => [],
+        ];
+        $defaultGroupIds[] = $hg['id'];
+    }
+
+    // 3. Нижні власні великі розділи (position = bottom, heading_style = main)
+    foreach ($bottomCustom as $cs) {
+        if ($cs['heading_style'] === 'main') {
+            $groupsMap[$cs['id']] = [
+                'id' => $cs['id'],
+                'source' => 'custom',
+                'title' => $cs['title'],
+                'position' => $cs['position'],
+                'style' => 'cards',
+                'direct_section_id' => $cs['id'],
+                'children' => [],
+            ];
+            $defaultGroupIds[] = $cs['id'];
+        }
+    }
+
+    // Розкладаємо всі секції та підрозділи у відповідні батьківські Розділи в їхньому поточному порядку
+    foreach ($allSections as $sec) {
+        $targetGid = $sec['group_id'];
+        if (!isset($groupsMap[$targetGid])) {
+            // Запасний варіант для підрозділу без вказаного parent_group_id -> прикріплюємо до першого наявного розділу
+            if (count($defaultGroupIds) > 0) {
+                $targetGid = $defaultGroupIds[0];
+            } else {
+                $groupsMap[$sec['id']] = [
+                    'id' => $sec['id'],
+                    'source' => $sec['source'],
+                    'title' => $sec['title'],
+                    'style' => $sec['style'],
+                    'direct_section_id' => $sec['id'],
+                    'children' => [],
+                ];
+                $defaultGroupIds[] = $sec['id'];
+                $targetGid = $sec['id'];
+            }
+        }
+        if ($sec['source'] === 'html' && !empty($sec['is_direct']) && $groupsMap[$targetGid]['direct_section_id'] === null) {
+            $groupsMap[$targetGid]['direct_section_id'] = $sec['id'];
+        }
+        $groupsMap[$targetGid]['children'][] = $sec;
+    }
+
+    // Порядок великих розділів (group_order)
+    $groupOrder = isset($pageCfg['group_order']) && is_array($pageCfg['group_order']) ? $pageCfg['group_order'] : [];
+    $orderedGroups = [];
+    $usedGrp = [];
+    foreach ($groupOrder as $gid) {
+        if (isset($groupsMap[$gid]) && !isset($usedGrp[$gid])) {
+            $orderedGroups[] = $groupsMap[$gid];
+            $usedGrp[$gid] = true;
+        }
+    }
+    foreach ($defaultGroupIds as $gid) {
+        if (isset($groupsMap[$gid]) && !isset($usedGrp[$gid])) {
+            $orderedGroups[] = $groupsMap[$gid];
+            $usedGrp[$gid] = true;
+        }
     }
 
     // Архівні файли для цієї сторінки
@@ -847,7 +1022,9 @@ function vsp_docs_get_merged_page($page, $store)
         'title' => $scan['title'],
         'style' => $scan['style'],
         'updated_at' => (string)($pageCfg['updated_at'] ?? ''),
+        'group_order' => $groupOrder,
         'section_order' => $sectionOrder,
+        'groups' => $orderedGroups,
         'sections' => $allSections,
         'hidden_html' => $hiddenHtmlItems,
         'archive' => $pageArchive,
