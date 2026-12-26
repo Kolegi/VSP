@@ -419,6 +419,64 @@ t_ok($rGrpMove['status'] === 200 && ($atestAfterGroups[0]['id'] ?? '') === 'grp_
 $rPubPed = t_http('GET', "$base/api/documents.php?page=pedahohichna_rada_koledzhu.html");
 t_ok($rPubPed['status'] === 200 && ($rPubPed['json']['section_order'][2] ?? '') === $pedCsec && ($rPubPed['json']['custom_sections'][0]['parent_group_id'] ?? '') === 'grp_0', 'Публічний API віддає section_order та parent_group_id');
 
+// 12c. Тест перейменування заголовка сторінки, перейменування/приховування/відновлення HTML-розділу і підрозділу та переміщення документа (move_item)
+$rPageTitle = t_http('POST', "$base/admin/docs-api.php?action=update_page_title", json_encode([
+    'csrf' => $csrf,
+    'page' => 'hrafik_osvitnogo_protsesu.html',
+    'title' => 'Тестовий заголовок H1',
+]), ['Content-Type: application/json'], $cookies);
+t_ok($rPageTitle['status'] === 200 && ($rPageTitle['json']['data']['title'] ?? '') === 'Тестовий заголовок H1' && !empty($rPageTitle['json']['data']['title_modified']), 'Зміна головного заголовка сторінки (update_page_title)');
+
+$rPubTitle = t_http('GET', "$base/api/documents.php?page=hrafik_osvitnogo_protsesu.html");
+t_ok($rPubTitle['status'] === 200 && ($rPubTitle['json']['page_title'] ?? '') === 'Тестовий заголовок H1', 'Публічний API віддає новий page_title');
+
+t_http('POST', "$base/admin/docs-api.php?action=update_page_title", json_encode([
+    'csrf' => $csrf,
+    'page' => 'hrafik_osvitnogo_protsesu.html',
+    'title' => '',
+]), ['Content-Type: application/json'], $cookies);
+
+$rRenGrp = t_http('POST', "$base/admin/docs-api.php?action=update_html_group", json_encode([
+    'csrf' => $csrf,
+    'page' => 'atestatsiia_vykladachiv_pidvyshchennia_kvalifikatsii.html',
+    'group_id' => 'grp_1',
+    'title' => 'Оновлена документація',
+]), ['Content-Type: application/json'], $cookies);
+$atestAfterRen = $rRenGrp['json']['data']['groups'] ?? [];
+$grp1Found = null;
+foreach ($atestAfterRen as $g) { if (($g['id'] ?? '') === 'grp_1') $grp1Found = $g; }
+t_ok($rRenGrp['status'] === 200 && ($grp1Found['title'] ?? '') === 'Оновлена документація', 'Перейменування існуючого HTML-розділу (update_html_group)');
+
+$rHideSub = t_http('POST', "$base/admin/docs-api.php?action=update_html_section", json_encode([
+    'csrf' => $csrf,
+    'page' => 'atestatsiia_vykladachiv_pidvyshchennia_kvalifikatsii.html',
+    'section_id' => 'sec_2',
+    'hidden' => true,
+]), ['Content-Type: application/json'], $cookies);
+t_ok($rHideSub['status'] === 200 && count($rHideSub['json']['data']['hidden_sections'] ?? []) === 1, 'Приховування цілого HTML-підрозділу (update_html_section hidden=true)');
+
+$rRestSub = t_http('POST', "$base/admin/docs-api.php?action=update_html_section", json_encode([
+    'csrf' => $csrf,
+    'page' => 'atestatsiia_vykladachiv_pidvyshchennia_kvalifikatsii.html',
+    'section_id' => 'sec_2',
+    'hidden' => false,
+]), ['Content-Type: application/json'], $cookies);
+t_ok($rRestSub['status'] === 200 && count($rRestSub['json']['data']['hidden_sections'] ?? []) === 0, 'Відновлення прихованого HTML-підрозділу');
+
+// Тест переміщення документа між підрозділами (move_item)
+$rMove = t_http('POST', "$base/admin/docs-api.php?action=move_item", json_encode([
+    'csrf' => $csrf,
+    'page' => 'pedahohichna_rada_koledzhu.html',
+    'from_section_id' => 'sec_0',
+    'item_key' => 'h:0',
+    'to_section_id' => $pedCsec,
+]), ['Content-Type: application/json'], $cookies);
+$pedMovedSub = null;
+foreach (($rMove['json']['data']['sections'] ?? []) as $s) {
+    if (($s['id'] ?? '') === $pedCsec) $pedMovedSub = $s;
+}
+t_ok($rMove['status'] === 200 && count($pedMovedSub['items'] ?? []) === 1, 'Перенесення документа в інший підрозділ (move_item)');
+
 // Прибираємо тестовий підрозділ із pedahohichna_rada_koledzhu.html
 t_http('POST', "$base/admin/docs-api.php?action=delete_section", json_encode([
     'csrf' => $csrf,

@@ -32,7 +32,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
   <meta name="robots" content="noindex, nofollow" />
   <title>Панель новин — <?php echo htmlspecialchars((string)$cfg['site_name'], ENT_QUOTES, 'UTF-8'); ?></title>
   <link rel="icon" type="image/png" sizes="32x32" href="/image/favicon/favicon-32x32.png" />
-  <link rel="stylesheet" href="./assets/admin.css?v=11" />
+  <link rel="stylesheet" href="./assets/admin.css?v=15" />
 </head>
 <body class="min-h-screen bg-surface-100 text-ink-900">
 
@@ -316,35 +316,80 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
             <!-- Робоча область обраної сторінки -->
             <div id="docs-workspace" class="hidden space-y-4">
               <!-- Шапка сторінки -->
-              <div class="rounded-2xl bg-white border border-surface-200 p-5 flex flex-col gap-3">
-                <div class="min-w-0 space-y-1.5">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <h2 id="docs-page-title" class="text-lg font-bold text-ink-900 break-words leading-snug">—</h2>
-                    <span id="docs-page-style-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-surface-100 text-ink-500 shrink-0"></span>
+              <div class="rounded-2xl bg-white border border-surface-200 p-4 sm:p-5 flex flex-col gap-3">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0 flex-1 space-y-1.5">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h2 id="docs-page-title" class="text-lg font-bold text-ink-900 break-words leading-snug">—</h2>
+                      <span id="docs-page-style-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-surface-100 text-ink-500 shrink-0"></span>
+                    </div>
+                    <div class="flex items-center gap-x-3 gap-y-1 text-xs text-ink-400 flex-wrap">
+                      <span id="docs-page-file" class="font-mono break-all"></span>
+                      <a id="docs-page-open-link" href="#" target="_blank" class="text-brand-600 hover:underline font-medium shrink-0 whitespace-nowrap">
+                        Відкрити сторінку на сайті ↗
+                      </a>
+                    </div>
                   </div>
-                  <div class="flex items-center gap-x-3 gap-y-1 text-xs text-ink-400 flex-wrap">
-                    <span id="docs-page-file" class="font-mono break-all"></span>
-                    <a id="docs-page-open-link" href="#" target="_blank" class="text-brand-600 hover:underline font-medium shrink-0 whitespace-nowrap">
-                      Відкрити сторінку на сайті ↗
-                    </a>
+                  <div class="flex items-center gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      id="btn-docs-rename-page"
+                      title="Змінити заголовок сторінки"
+                      aria-label="Змінити заголовок сторінки"
+                      class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-ink-400 hover:bg-surface-200 hover:text-brand-600 transition"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-docs-reset-page-title"
+                      title="Скинути заголовок до оригіналу"
+                      aria-label="Скинути заголовок до оригіналу"
+                      class="hidden items-center justify-center w-7 h-7 rounded-lg text-blue-600 hover:bg-blue-50 transition"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                      </svg>
+                    </button>
                   </div>
                 </div>
-                <div class="flex items-center gap-2 flex-wrap pt-2 border-t border-surface-100">
+                <div class="flex items-center gap-2 flex-wrap pt-3 border-t border-surface-100">
                   <button
                     type="button"
                     id="btn-docs-new-section"
-                    class="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100 transition whitespace-nowrap"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-ink-700 hover:bg-surface-100 transition whitespace-nowrap"
                   >
                     <span>+ Новий розділ</span>
                   </button>
                   <button
                     type="button"
+                    id="btn-docs-collapse-all"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-ink-700 hover:bg-surface-100 transition whitespace-nowrap"
+                  >
+                    <span>Згорнути всі</span>
+                  </button>
+                  <button
+                    type="button"
                     id="btn-docs-toggle-archive"
-                    class="inline-flex items-center gap-1.5 rounded-xl border border-surface-200 bg-white px-3.5 py-2 text-xs font-medium text-ink-700 hover:bg-surface-100 transition whitespace-nowrap"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs font-medium text-ink-700 hover:bg-surface-100 transition whitespace-nowrap"
                   >
                     <span>Архів / Приховані</span>
                     <span id="docs-archive-badge" class="px-1.5 py-0.5 rounded-full text-[11px] bg-surface-200 text-ink-700">0</span>
                   </button>
+                </div>
+                <!-- Швидкий пошук документів на відкритій сторінці -->
+                <div class="relative pt-3 border-t border-surface-100">
+                  <svg class="w-4 h-4 text-ink-400 absolute left-3 top-[calc(50%+6px)] -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <input
+                    type="text"
+                    id="docs-item-search"
+                    placeholder="Знайти файл або підрозділ на цій сторінці..."
+                    class="w-full rounded-xl border border-surface-200 bg-surface-50 pl-9 pr-3 py-2 text-sm focus:bg-white focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
+                  />
                 </div>
               </div>
 
@@ -858,6 +903,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         <div id="docs-edit-url-wrap">
           <label for="docs-edit-url" class="block text-xs font-semibold text-ink-700 mb-1">Посилання (URL)</label>
           <input type="text" id="docs-edit-url" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
+          <p class="text-[11px] text-ink-400 mt-1">Можна вказати посилання на Google Диск або зовнішній сайт (попередній завантажений файл збережеться в архіві).</p>
         </div>
         <div>
           <label for="docs-edit-icon" class="block text-xs font-semibold text-ink-700 mb-1">Іконка картки</label>
@@ -935,6 +981,30 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     </div>
   </div>
 
+  <!-- Модалка перенесення документа в інший розділ/підрозділ -->
+  <div id="docs-move-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white shadow-xl border border-surface-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-surface-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-ink-900">Перемістити документ</h3>
+          <p id="docs-move-item-title" class="text-xs text-ink-400 mt-0.5 truncate max-w-xs"></p>
+        </div>
+        <button type="button" data-close-modal="docs-move-modal" class="p-1.5 rounded-lg text-ink-400 hover:bg-surface-100">✕</button>
+      </div>
+      <form id="docs-move-form" class="p-6 space-y-4">
+        <div>
+          <label for="docs-move-target" class="block text-xs font-semibold text-ink-700 mb-1">Оберіть цільовий розділ або підрозділ</label>
+          <select id="docs-move-target" required class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"></select>
+        </div>
+        <div id="docs-move-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-700"></div>
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-surface-200">
+          <button type="button" data-close-modal="docs-move-modal" class="rounded-xl border border-surface-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-100">Скасувати</button>
+          <button type="submit" id="docs-move-submit" class="rounded-xl bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">Перемістити</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== СПОВІЩЕННЯ (TOAST) ==================== -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)]"></div>
 
@@ -948,6 +1018,6 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
   </script>
   <script src="./assets/rich-editor.js?v=1"></script>
   <script src="./assets/admin.js?v=11"></script>
-  <script src="./assets/admin-docs.js?v=8"></script>
+  <script src="./assets/admin-docs.js?v=13"></script>
 </body>
 </html>

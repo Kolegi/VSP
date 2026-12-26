@@ -601,6 +601,12 @@ function vsp_docs_page_has_edits($pageCfg)
     if (!is_array($pageCfg)) {
         return false;
     }
+    if (!empty($pageCfg['page_title'])) {
+        return true;
+    }
+    if (!empty($pageCfg['group_overrides']) && is_array($pageCfg['group_overrides'])) {
+        return true;
+    }
     if (!empty($pageCfg['group_order']) && is_array($pageCfg['group_order'])) {
         return true;
     }
@@ -615,7 +621,7 @@ function vsp_docs_page_has_edits($pageCfg)
             if (!is_array($sec)) {
                 continue;
             }
-            if (!empty($sec['added']) || !empty($sec['overrides']) || !empty($sec['order'])) {
+            if (!empty($sec['added']) || !empty($sec['overrides']) || !empty($sec['order']) || !empty($sec['title']) || !empty($sec['hidden'])) {
                 return true;
             }
         }
@@ -717,14 +723,33 @@ function vsp_docs_get_merged_page($page, $store)
 
     $pageCfg = isset($store['pages'][$page]) && is_array($store['pages'][$page]) ? $store['pages'][$page] : [];
     $secCfgMap = isset($pageCfg['sections']) && is_array($pageCfg['sections']) ? $pageCfg['sections'] : [];
+    $groupOverrides = isset($pageCfg['group_overrides']) && is_array($pageCfg['group_overrides']) ? $pageCfg['group_overrides'] : [];
     $customSections = isset($pageCfg['custom_sections']) && is_array($pageCfg['custom_sections']) ? $pageCfg['custom_sections'] : [];
+    $pageTitleOverride = isset($pageCfg['page_title']) ? trim((string)$pageCfg['page_title']) : '';
 
     $mergedSections = [];
     $hiddenHtmlItems = [];
+    $hiddenSections = [];
 
     foreach ($scan['sections'] as $sec) {
         $secId = $sec['id'];
         $sc = isset($secCfgMap[$secId]) && is_array($secCfgMap[$secId]) ? $secCfgMap[$secId] : [];
+        $secTitleOverride = isset($sc['title']) ? trim((string)$sc['title']) : '';
+        $secHidden = !empty($sc['hidden']);
+        $effectiveSecTitle = $secTitleOverride !== '' ? $secTitleOverride : $sec['title'];
+
+        if ($secHidden) {
+            $hiddenSections[] = [
+                'kind' => 'section',
+                'id' => $secId,
+                'group_id' => (string)($sec['group_id'] ?? 'grp_0'),
+                'group_title' => (string)($sec['group_title'] ?? 'Документація'),
+                'title' => $effectiveSecTitle,
+                'orig_title' => $sec['title'],
+            ];
+            continue;
+        }
+
         $overrides = isset($sc['overrides']) && is_array($sc['overrides']) ? $sc['overrides'] : [];
         $added = isset($sc['added']) && is_array($sc['added']) ? $sc['added'] : [];
         $order = isset($sc['order']) && is_array($sc['order']) ? $sc['order'] : [];
@@ -816,7 +841,9 @@ function vsp_docs_get_merged_page($page, $store)
             'group_id' => (string)($sec['group_id'] ?? 'grp_0'),
             'group_title' => (string)($sec['group_title'] ?? 'Документація'),
             'is_direct' => !empty($sec['is_direct']),
-            'title' => $sec['title'],
+            'title' => $effectiveSecTitle,
+            'orig_title' => $sec['title'],
+            'title_modified' => ($secTitleOverride !== '' && $secTitleOverride !== $sec['title']),
             'heading_style' => (string)($sec['heading_style'] ?? 'main'),
             'style' => $sec['style'],
             'items' => $orderedItems,
@@ -921,13 +948,31 @@ function vsp_docs_get_merged_page($page, $store)
         }
     }
 
-    // 2. HTML-розділи (.documets блоки)
+    // 2. HTML-розділи (.documets блоки) з урахуванням group_overrides (перейменування / приховування)
     $htmlGroups = isset($scan['groups']) && is_array($scan['groups']) ? $scan['groups'] : [];
+    $hiddenGroupIds = [];
     foreach ($htmlGroups as $hg) {
+        $gov = isset($groupOverrides[$hg['id']]) && is_array($groupOverrides[$hg['id']]) ? $groupOverrides[$hg['id']] : [];
+        $gTitleOv = isset($gov['title']) ? trim((string)$gov['title']) : '';
+        $effectiveGTitle = $gTitleOv !== '' ? $gTitleOv : $hg['title'];
+        if (!empty($gov['hidden'])) {
+            $hiddenGroupIds[$hg['id']] = true;
+            $hiddenSections[] = [
+                'kind' => 'group',
+                'id' => $hg['id'],
+                'group_id' => $hg['id'],
+                'group_title' => '',
+                'title' => $effectiveGTitle,
+                'orig_title' => $hg['title'],
+            ];
+            continue;
+        }
         $groupsMap[$hg['id']] = [
             'id' => $hg['id'],
             'source' => 'html',
-            'title' => $hg['title'],
+            'title' => $effectiveGTitle,
+            'orig_title' => $hg['title'],
+            'title_modified' => ($gTitleOv !== '' && $gTitleOv !== $hg['title']),
             'style' => $hg['style'],
             'direct_section_id' => null,
             'children' => [],
@@ -954,6 +999,9 @@ function vsp_docs_get_merged_page($page, $store)
     // Розкладаємо всі секції та підрозділи у відповідні батьківські Розділи в їхньому поточному порядку
     foreach ($allSections as $sec) {
         $targetGid = $sec['group_id'];
+        if (isset($hiddenGroupIds[$targetGid])) {
+            continue;
+        }
         if (!isset($groupsMap[$targetGid])) {
             // Запасний варіант для підрозділу без вказаного parent_group_id -> прикріплюємо до першого наявного розділу
             if (count($defaultGroupIds) > 0) {
@@ -1019,7 +1067,9 @@ function vsp_docs_get_merged_page($page, $store)
 
     return [
         'page' => $scan['page'],
-        'title' => $scan['title'],
+        'title' => $pageTitleOverride !== '' ? $pageTitleOverride : $scan['title'],
+        'orig_title' => $scan['title'],
+        'title_modified' => ($pageTitleOverride !== '' && $pageTitleOverride !== $scan['title']),
         'style' => $scan['style'],
         'updated_at' => (string)($pageCfg['updated_at'] ?? ''),
         'group_order' => $groupOrder,
@@ -1027,6 +1077,7 @@ function vsp_docs_get_merged_page($page, $store)
         'groups' => $orderedGroups,
         'sections' => $allSections,
         'hidden_html' => $hiddenHtmlItems,
+        'hidden_sections' => $hiddenSections,
         'archive' => $pageArchive,
     ];
 }

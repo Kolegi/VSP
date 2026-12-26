@@ -377,8 +377,26 @@ if ($action === 'update_item' && $method === 'POST') {
                         if (($it['id'] ?? '') === $docId) {
                             $it['title'] = $title;
                             $it['icon'] = $icon;
-                            if ($validatedUrl !== null && ($it['kind'] ?? '') === 'link') {
+                            if ($validatedUrl !== null && $validatedUrl !== (string)($it['href'] ?? '')) {
+                                // Якщо завантажений файл замінюється на зовнішнє посилання — архівуємо старий файл
+                                if (vsp_docs_resolve_upload_path($it['href'] ?? '') !== null) {
+                                    vsp_docs_archive_entry($store, [
+                                        'page' => $page,
+                                        'section_id' => $sectionId,
+                                        'section_title' => (string)($cs['title'] ?? ''),
+                                        'title' => (string)($it['title'] ?? ''),
+                                        'kind' => (string)($it['kind'] ?? 'file'),
+                                        'icon' => (string)($it['icon'] ?? 'file'),
+                                        'original_url' => (string)($it['href'] ?? ''),
+                                        'original_name' => (string)($it['original_name'] ?? ''),
+                                        'size' => (int)($it['size'] ?? 0),
+                                        'reason' => 'replaced',
+                                    ]);
+                                }
                                 $it['href'] = $validatedUrl;
+                                $it['kind'] = 'link';
+                                $it['original_name'] = '';
+                                $it['size'] = 0;
                             }
                             $updated = true;
                             break;
@@ -398,8 +416,25 @@ if ($action === 'update_item' && $method === 'POST') {
                     if (($it['id'] ?? '') === $docId) {
                         $it['title'] = $title;
                         $it['icon'] = $icon;
-                        if ($validatedUrl !== null && ($it['kind'] ?? '') === 'link') {
+                        if ($validatedUrl !== null && $validatedUrl !== (string)($it['href'] ?? '')) {
+                            if (vsp_docs_resolve_upload_path($it['href'] ?? '') !== null) {
+                                vsp_docs_archive_entry($store, [
+                                    'page' => $page,
+                                    'section_id' => $sectionId,
+                                    'section_title' => '',
+                                    'title' => (string)($it['title'] ?? ''),
+                                    'kind' => (string)($it['kind'] ?? 'file'),
+                                    'icon' => (string)($it['icon'] ?? 'file'),
+                                    'original_url' => (string)($it['href'] ?? ''),
+                                    'original_name' => (string)($it['original_name'] ?? ''),
+                                    'size' => (int)($it['size'] ?? 0),
+                                    'reason' => 'replaced',
+                                ]);
+                            }
                             $it['href'] = $validatedUrl;
+                            $it['kind'] = 'link';
+                            $it['original_name'] = '';
+                            $it['size'] = 0;
                         }
                         $updated = true;
                         break;
@@ -1097,6 +1132,270 @@ if ($action === 'reorder_groups' && $method === 'POST') {
             $store = vsp_docs_read_store();
             vsp_docs_ensure_page_entry($store, $page);
             $store['pages'][$page]['group_order'] = $cleanOrder;
+            $store['pages'][$page]['updated_at'] = date('c');
+            vsp_docs_touch_recent($store, $page);
+            vsp_docs_write_store($store);
+            return vsp_docs_get_merged_page($page, $store);
+        });
+
+        vsp_json_response(['ok' => true, 'data' => $result]);
+    } catch (Throwable $e) {
+        vsp_json_response(['ok' => false, 'error' => $e->getMessage()], 400);
+    }
+}
+
+// 15. Редагування або скидання головного заголовка сторінки (<h1>)
+if ($action === 'update_page_title' && $method === 'POST') {
+    $input = vsp_docs_read_input();
+    $page = vsp_docs_validate_page($input['page'] ?? '');
+    $title = trim((string)($input['title'] ?? ''));
+
+    if ($page === null) {
+        vsp_json_response(['ok' => false, 'error' => 'Сторінку не знайдено.'], 400);
+    }
+
+    try {
+        $result = vsp_docs_with_lock(function () use ($page, $title) {
+            $store = vsp_docs_read_store();
+            vsp_docs_ensure_page_entry($store, $page);
+            if ($title === '') {
+                unset($store['pages'][$page]['page_title']);
+            } else {
+                $store['pages'][$page]['page_title'] = $title;
+            }
+            $store['pages'][$page]['updated_at'] = date('c');
+            vsp_docs_touch_recent($store, $page);
+            vsp_docs_write_store($store);
+            return vsp_docs_get_merged_page($page, $store);
+        });
+        vsp_json_response(['ok' => true, 'data' => $result]);
+    } catch (Throwable $e) {
+        vsp_json_response(['ok' => false, 'error' => $e->getMessage()], 400);
+    }
+}
+
+// 16. Перейменування, приховування, відновлення або скидання існуючого HTML-розділу (grp_N)
+if ($action === 'update_html_group' && $method === 'POST') {
+    $input = vsp_docs_read_input();
+    $page = vsp_docs_validate_page($input['page'] ?? '');
+    $groupId = trim((string)($input['group_id'] ?? ''));
+
+    if ($page === null || !preg_match('/^grp_\d+$/', $groupId)) {
+        vsp_json_response(['ok' => false, 'error' => 'Некоректний розділ.'], 400);
+    }
+
+    try {
+        $result = vsp_docs_with_lock(function () use ($input, $page, $groupId) {
+            $store = vsp_docs_read_store();
+            vsp_docs_ensure_page_entry($store, $page);
+            if (!isset($store['pages'][$page]['group_overrides']) || !is_array($store['pages'][$page]['group_overrides'])) {
+                $store['pages'][$page]['group_overrides'] = [];
+            }
+            $ov = isset($store['pages'][$page]['group_overrides'][$groupId]) && is_array($store['pages'][$page]['group_overrides'][$groupId])
+                ? $store['pages'][$page]['group_overrides'][$groupId]
+                : [];
+
+            if (!empty($input['reset_title'])) {
+                unset($ov['title']);
+            } elseif (array_key_exists('title', $input)) {
+                $t = trim((string)$input['title']);
+                if ($t === '') {
+                    throw new RuntimeException('Назва розділу не може бути порожньою.');
+                }
+                $ov['title'] = $t;
+            }
+            if (array_key_exists('hidden', $input)) {
+                if (!empty($input['hidden'])) {
+                    $ov['hidden'] = true;
+                } else {
+                    unset($ov['hidden']);
+                }
+            }
+
+            if (empty($ov)) {
+                unset($store['pages'][$page]['group_overrides'][$groupId]);
+            } else {
+                $store['pages'][$page]['group_overrides'][$groupId] = $ov;
+            }
+
+            $store['pages'][$page]['updated_at'] = date('c');
+            vsp_docs_touch_recent($store, $page);
+            vsp_docs_write_store($store);
+            return vsp_docs_get_merged_page($page, $store);
+        });
+        vsp_json_response(['ok' => true, 'data' => $result]);
+    } catch (Throwable $e) {
+        vsp_json_response(['ok' => false, 'error' => $e->getMessage()], 400);
+    }
+}
+
+// 17. Перейменування, приховування, відновлення або скидання існуючого HTML-підрозділу (sec_N)
+if ($action === 'update_html_section' && $method === 'POST') {
+    $input = vsp_docs_read_input();
+    $page = vsp_docs_validate_page($input['page'] ?? '');
+    $sectionId = trim((string)($input['section_id'] ?? ''));
+
+    if ($page === null || !preg_match('/^sec_\d+$/', $sectionId)) {
+        vsp_json_response(['ok' => false, 'error' => 'Некоректний підрозділ.'], 400);
+    }
+
+    try {
+        $result = vsp_docs_with_lock(function () use ($input, $page, $sectionId) {
+            $store = vsp_docs_read_store();
+            vsp_docs_ensure_html_section($store, $page, $sectionId);
+            $sec = &$store['pages'][$page]['sections'][$sectionId];
+
+            if (!empty($input['reset_title'])) {
+                unset($sec['title']);
+            } elseif (array_key_exists('title', $input)) {
+                $t = trim((string)$input['title']);
+                if ($t === '') {
+                    throw new RuntimeException('Назва підрозділу не може бути порожньою.');
+                }
+                $sec['title'] = $t;
+            }
+            if (array_key_exists('hidden', $input)) {
+                if (!empty($input['hidden'])) {
+                    $sec['hidden'] = true;
+                } else {
+                    unset($sec['hidden']);
+                }
+            }
+            unset($sec);
+
+            $store['pages'][$page]['updated_at'] = date('c');
+            vsp_docs_touch_recent($store, $page);
+            vsp_docs_write_store($store);
+            return vsp_docs_get_merged_page($page, $store);
+        });
+        vsp_json_response(['ok' => true, 'data' => $result]);
+    } catch (Throwable $e) {
+        vsp_json_response(['ok' => false, 'error' => $e->getMessage()], 400);
+    }
+}
+
+// 18. Перенесення документа з одного розділу/підрозділу в інший у межах сторінки
+if ($action === 'move_item' && $method === 'POST') {
+    $input = vsp_docs_read_input();
+    $page = vsp_docs_validate_page($input['page'] ?? '');
+    $fromSec = trim((string)($input['from_section_id'] ?? ''));
+    $itemKey = trim((string)($input['item_key'] ?? ''));
+    $toSec = trim((string)($input['to_section_id'] ?? ''));
+
+    if ($page === null || $fromSec === '' || $itemKey === '' || $toSec === '') {
+        vsp_json_response(['ok' => false, 'error' => 'Некоректні параметри переміщення.'], 400);
+    }
+    if ($fromSec === $toSec) {
+        vsp_json_response(['ok' => false, 'error' => 'Документ уже знаходиться в обраному розділі.'], 400);
+    }
+
+    try {
+        $result = vsp_docs_with_lock(function () use ($page, $fromSec, $itemKey, $toSec) {
+            $store = vsp_docs_read_store();
+            vsp_docs_ensure_page_entry($store, $page);
+
+            $mergedBefore = vsp_docs_get_merged_page($page, $store);
+            if ($mergedBefore === null) {
+                throw new RuntimeException('Не вдалося прочитати сторінку.');
+            }
+
+            // Знаходимо вихідний об'єкт документа
+            $movingObj = null;
+            if (strpos($fromSec, 'csec_') === 0) {
+                $docId = strpos($itemKey, 'd:') === 0 ? substr($itemKey, 2) : $itemKey;
+                foreach ($store['pages'][$page]['custom_sections'] as &$cs) {
+                    if (($cs['id'] ?? '') !== $fromSec) {
+                        continue;
+                    }
+                    $kept = [];
+                    foreach ($cs['items'] as $it) {
+                        if (($it['id'] ?? '') === $docId && $movingObj === null) {
+                            $movingObj = $it;
+                        } else {
+                            $kept[] = $it;
+                        }
+                    }
+                    $cs['items'] = $kept;
+                }
+                unset($cs);
+            } elseif (strpos($itemKey, 'd:') === 0) {
+                $docId = substr($itemKey, 2);
+                vsp_docs_ensure_html_section($store, $page, $fromSec);
+                $sec = &$store['pages'][$page]['sections'][$fromSec];
+                $kept = [];
+                foreach ($sec['added'] as $it) {
+                    if (($it['id'] ?? '') === $docId && $movingObj === null) {
+                        $movingObj = $it;
+                    } else {
+                        $kept[] = $it;
+                    }
+                }
+                $sec['added'] = $kept;
+                $sec['order'] = array_values(array_filter($sec['order'], function ($k) use ($itemKey) {
+                    return $k !== $itemKey;
+                }));
+                unset($sec);
+            } else {
+                // HTML-пункт h:N: беремо його актуальні дані, приховуємо в старому розділі та створюємо запис у новому
+                foreach ($mergedBefore['sections'] as $s) {
+                    if ($s['id'] !== $fromSec) {
+                        continue;
+                    }
+                    foreach ($s['items'] as $it) {
+                        if ($it['key'] === $itemKey) {
+                            $movingObj = [
+                                'id' => 'doc_' . time() . '_' . bin2hex(random_bytes(3)),
+                                'title' => (string)($it['title'] ?? ''),
+                                'href' => (string)($it['href'] ?? ''),
+                                'kind' => vsp_docs_resolve_upload_path($it['href'] ?? '') !== null ? 'file' : 'link',
+                                'icon' => (string)($it['icon'] ?? 'file'),
+                                'original_name' => (string)($it['original_name'] ?? ''),
+                                'size' => (int)($it['size'] ?? 0),
+                                'created_at' => date('c'),
+                                'version' => (int)($it['version'] ?? time()),
+                            ];
+                            break;
+                        }
+                    }
+                }
+                if ($movingObj !== null) {
+                    vsp_docs_ensure_html_section($store, $page, $fromSec);
+                    $ov = $store['pages'][$page]['sections'][$fromSec]['overrides'][$itemKey] ?? [];
+                    $ov['hidden'] = true;
+                    $store['pages'][$page]['sections'][$fromSec]['overrides'][$itemKey] = $ov;
+                }
+            }
+
+            if ($movingObj === null) {
+                throw new RuntimeException('Документ для перенесення не знайдено.');
+            }
+
+            // Вставляємо на початок цільового розділу/підрозділу
+            if (strpos($toSec, 'csec_') === 0) {
+                $placed = false;
+                foreach ($store['pages'][$page]['custom_sections'] as &$cs) {
+                    if (($cs['id'] ?? '') === $toSec) {
+                        if (!isset($cs['items']) || !is_array($cs['items'])) {
+                            $cs['items'] = [];
+                        }
+                        array_unshift($cs['items'], $movingObj);
+                        $placed = true;
+                        break;
+                    }
+                }
+                unset($cs);
+                if (!$placed) {
+                    throw new RuntimeException('Цільовий підрозділ не знайдено.');
+                }
+            } else {
+                vsp_docs_ensure_html_section($store, $page, $toSec);
+                $curOrder = vsp_docs_current_order_for_section($page, $toSec, $store);
+                $secTo = &$store['pages'][$page]['sections'][$toSec];
+                $secTo['added'][] = $movingObj;
+                $secTo['order'] = array_merge(['d:' . $movingObj['id']], $curOrder);
+                unset($secTo);
+            }
+
             $store['pages'][$page]['updated_at'] = date('c');
             vsp_docs_touch_recent($store, $page);
             vsp_docs_write_store($store);

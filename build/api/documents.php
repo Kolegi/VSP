@@ -82,13 +82,22 @@ if (!empty($pageCfg['sections']) && is_array($pageCfg['sections'])) {
         }
 
         $order = isset($sec['order']) && is_array($sec['order']) ? array_values($sec['order']) : [];
+        $secTitle = isset($sec['title']) ? trim((string)$sec['title']) : '';
+        $secHidden = !empty($sec['hidden']);
 
-        if (!empty($overrides) || !empty($added) || !empty($order)) {
-            $publicSections[$secId] = [
+        if (!empty($overrides) || !empty($added) || !empty($order) || $secTitle !== '' || $secHidden) {
+            $pubSec = [
                 'order' => $order,
                 'overrides' => $overrides,
                 'added' => $added,
             ];
+            if ($secTitle !== '') {
+                $pubSec['title'] = $secTitle;
+            }
+            if ($secHidden) {
+                $pubSec['hidden'] = true;
+            }
+            $publicSections[$secId] = $pubSec;
         }
     }
 }
@@ -131,8 +140,27 @@ $sectionOrder = isset($pageCfg['section_order']) && is_array($pageCfg['section_o
 $groupOrder = isset($pageCfg['group_order']) && is_array($pageCfg['group_order'])
     ? array_values($pageCfg['group_order'])
     : [];
+$pageTitle = isset($pageCfg['page_title']) ? trim((string)$pageCfg['page_title']) : '';
+$publicGroupOverrides = [];
+if (!empty($pageCfg['group_overrides']) && is_array($pageCfg['group_overrides'])) {
+    foreach ($pageCfg['group_overrides'] as $gid => $gov) {
+        if (!is_array($gov)) {
+            continue;
+        }
+        $entry = [];
+        if (isset($gov['title']) && trim((string)$gov['title']) !== '') {
+            $entry['title'] = trim((string)$gov['title']);
+        }
+        if (!empty($gov['hidden'])) {
+            $entry['hidden'] = true;
+        }
+        if (!empty($entry)) {
+            $publicGroupOverrides[$gid] = $entry;
+        }
+    }
+}
 
-if (empty($publicSections) && empty($publicCustom) && empty($sectionOrder) && empty($groupOrder)) {
+if (empty($publicSections) && empty($publicCustom) && empty($sectionOrder) && empty($groupOrder) && $pageTitle === '' && empty($publicGroupOverrides)) {
     echo json_encode(['ok' => true, 'modified' => false], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
@@ -140,6 +168,8 @@ if (empty($publicSections) && empty($publicCustom) && empty($sectionOrder) && em
 echo json_encode([
     'ok' => true,
     'modified' => true,
+    'page_title' => $pageTitle,
+    'group_overrides' => $publicGroupOverrides,
     'group_order' => $groupOrder,
     'section_order' => $sectionOrder,
     'sections' => $publicSections,

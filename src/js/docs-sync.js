@@ -365,9 +365,10 @@
   }
 
   /**
-   * Застосовує порядок підрозділів та вставляє власні підрозділи ВСЕРЕДИНІ конкретного HTML-розділу (.documets).
+   * Застосовує порядок підрозділів, перейменування/приховування HTML-підрозділів
+   * та вставляє власні підрозділи ВСЕРЕДИНІ конкретного HTML-розділу (.documets).
    */
-  function applyInnerGroupLayout(grp, customSubs, sectionOrder) {
+  function applyInnerGroupLayout(grp, customSubs, sectionOrder, secMap) {
     var nonEmptySubs = [];
     for (var i = 0; i < customSubs.length; i++) {
       if (Array.isArray(customSubs[i].items) && customSubs[i].items.length > 0) {
@@ -376,6 +377,13 @@
     }
 
     var hasOrderForGroup = false;
+    var hasSecTitleOrHide = false;
+    for (var si0 = 0; si0 < grp.sections.length; si0++) {
+      var sd = secMap[grp.sections[si0].id];
+      if (sd && (sd.title || sd.hidden)) {
+        hasSecTitleOrHide = true;
+      }
+    }
     for (var oi = 0; oi < sectionOrder.length; oi++) {
       for (var si = 0; si < grp.sections.length; si++) {
         if (sectionOrder[oi] === grp.sections[si].id) {
@@ -386,7 +394,7 @@
       if (hasOrderForGroup) break;
     }
 
-    if (nonEmptySubs.length === 0 && !hasOrderForGroup) return;
+    if (nonEmptySubs.length === 0 && !hasOrderForGroup && !hasSecTitleOrHide) return;
     if (grp.sections.length === 0) return;
 
     // Визначаємо локальний контейнер усередині .documets, де лежать усі секції цієї групи
@@ -410,17 +418,47 @@
         nodes = [prev, el];
         claimed.push(prev);
       }
+
+      // Застосовуємо перейменування або приховування HTML-підрозділу
+      var secData = secMap[sec.id] || null;
+      if (secData && secData.hidden) {
+        for (var rm = 0; rm < nodes.length; rm++) {
+          if (nodes[rm].parentNode) nodes[rm].parentNode.removeChild(nodes[rm]);
+        }
+        continue;
+      }
+      if (secData && secData.title) {
+        var headingNode = null;
+        if (nodes.length > 1 && isSubHeading(nodes[0])) {
+          headingNode = nodes[0];
+        } else if (nodes[0] && nodes[0].querySelector) {
+          headingNode = nodes[0].querySelector("h5, h6, h4, h3");
+        }
+        if (headingNode) {
+          headingNode.textContent = secData.title;
+        }
+      }
+
       units[sec.id] = { parent: el.parentNode, nodes: nodes };
     }
 
-    var firstUnit = units[grp.sections[0].id];
-    var innerParent = firstUnit ? firstUnit.parent : null;
+    // Якщо залишилися лише приховані секції і немає власних підрозділів — виходимо
+    var firstVisibleUnit = null;
+    for (var fv = 0; fv < grp.sections.length; fv++) {
+      if (units[grp.sections[fv].id]) {
+        firstVisibleUnit = units[grp.sections[fv].id];
+        break;
+      }
+    }
+    var innerParent = firstVisibleUnit ? firstVisibleUnit.parent : (grp.el ? (grp.el.querySelector(".flex.flex-col.gap-5") || grp.el.querySelector(".wrapper") || grp.el) : null);
     if (!innerParent) return;
 
     // Будуємо фінальний порядок для цієї групи
     var subById = {};
     var defaultIds = [];
-    for (var g = 0; g < grp.sections.length; g++) defaultIds.push(grp.sections[g].id);
+    for (var g = 0; g < grp.sections.length; g++) {
+      if (units[grp.sections[g].id]) defaultIds.push(grp.sections[g].id);
+    }
     for (var c = 0; c < nonEmptySubs.length; c++) {
       subById[nonEmptySubs[c].id] = nonEmptySubs[c];
       defaultIds.push(nonEmptySubs[c].id);
@@ -443,7 +481,11 @@
     }
 
     var anchor = document.createComment("vsp-inner-group-anchor");
-    innerParent.insertBefore(anchor, firstUnit.nodes[0]);
+    if (firstVisibleUnit && firstVisibleUnit.nodes[0].parentNode === innerParent) {
+      innerParent.insertBefore(anchor, firstVisibleUnit.nodes[0]);
+    } else {
+      innerParent.appendChild(anchor);
+    }
 
     var frag = document.createDocumentFragment();
     for (var f = 0; f < finalIds.length; f++) {
@@ -464,6 +506,8 @@
     var customList = Array.isArray(data.custom_sections) ? data.custom_sections : [];
     var sectionOrder = Array.isArray(data.section_order) ? data.section_order : [];
     var groupOrder = Array.isArray(data.group_order) ? data.group_order : [];
+    var groupOverrides = data.group_overrides || {};
+    var secMap = data.sections || {};
 
     var customMainTop = [];
     var customMainBottom = [];
@@ -486,10 +530,23 @@
       }
     }
 
-    // 1. Застосовуємо внутрішній порядок і власні підрозділи всередині кожного HTML-розділу
+    // 1. Застосовуємо group_overrides (перейменування/приховування великих HTML-розділів) і внутрішній порядок
+    var visibleHtmlGroups = [];
     for (var g = 0; g < found.groups.length; g++) {
       var hGrp = found.groups[g];
-      applyInnerGroupLayout(hGrp, customSubsByParent[hGrp.id] || [], sectionOrder);
+      var gov = groupOverrides[hGrp.id] || null;
+      if (gov && gov.hidden) {
+        if (hGrp.el && hGrp.el.parentNode) {
+          hGrp.el.parentNode.removeChild(hGrp.el);
+        }
+        continue;
+      }
+      if (gov && gov.title && hGrp.el) {
+        var gh = hGrp.el.querySelector("h1, h2");
+        if (gh) gh.textContent = gov.title;
+      }
+      visibleHtmlGroups.push(hGrp);
+      applyInnerGroupLayout(hGrp, customSubsByParent[hGrp.id] || [], sectionOrder, secMap);
     }
 
     // 2. Будуємо DOM-блоки для власних великих розділів (разом з їхніми підрозділами!)
@@ -503,10 +560,10 @@
         defaultGroupOrder.push(customMainTop[t].id);
       }
     }
-    for (var hg = 0; hg < found.groups.length; hg++) {
-      if (found.groups[hg].el) {
-        groupDomById[found.groups[hg].id] = found.groups[hg].el;
-        defaultGroupOrder.push(found.groups[hg].id);
+    for (var hg = 0; hg < visibleHtmlGroups.length; hg++) {
+      if (visibleHtmlGroups[hg].el) {
+        groupDomById[visibleHtmlGroups[hg].id] = visibleHtmlGroups[hg].el;
+        defaultGroupOrder.push(visibleHtmlGroups[hg].id);
       }
     }
     for (var b = 0; b < customMainBottom.length; b++) {
@@ -520,7 +577,6 @@
     var hasCustomMain = customMainTop.length > 0 || customMainBottom.length > 0;
     if (!hasCustomMain && groupOrder.length === 0) return;
 
-    // Фінальний порядок великих розділів
     var finalGroupIds = [];
     var usedG = {};
     for (var go = 0; go < groupOrder.length; go++) {
@@ -538,11 +594,10 @@
 
     if (finalGroupIds.length === 0) return;
 
-    // Знаходимо спільний батьківський елемент для .documets блоків
     var htmlDocEls = [];
-    for (var h = 0; h < found.groups.length; h++) {
-      if (found.groups[h].el && found.groups[h].el.parentNode) {
-        htmlDocEls.push(found.groups[h].el);
+    for (var h = 0; h < visibleHtmlGroups.length; h++) {
+      if (visibleHtmlGroups[h].el && visibleHtmlGroups[h].el.parentNode) {
+        htmlDocEls.push(visibleHtmlGroups[h].el);
       }
     }
 
@@ -599,6 +654,12 @@
       })
       .then(function (data) {
         if (!data || !data.ok || !data.modified) return;
+
+        // Оновлення головного заголовка сторінки (<h1>)
+        if (typeof data.page_title === "string" && data.page_title.trim() !== "") {
+          var mainH1 = document.querySelector(".title-page h1") || document.querySelector("h1");
+          if (mainH1) mainH1.textContent = data.page_title.trim();
+        }
 
         var found = findPageSections();
         var secMap = data.sections || {};
